@@ -41,7 +41,10 @@ export async function codigo(partes){
 /** Junta as partes num mapa só. A origem é o quadrado do meio da primeira parte, onde fica o trono. */
 export function monta(partes,D){
   const M=4; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  for(const p of partes){ x0=Math.min(x0,p.dx); y0=Math.min(y0,p.dy); x1=Math.max(x1,p.dx+p.w); y1=Math.max(y1,p.dy+p.h); }
+  for(const p of partes){ // só a parte construída, porque a moldura pode sobrar para o trono ficar no meio
+    const e=(x,y,w,h)=>{ x0=Math.min(x0,p.dx+x); y0=Math.min(y0,p.dy+y); x1=Math.max(x1,p.dx+x+w); y1=Math.max(y1,p.dy+y+h); };
+    for(const s of p.salas) e(s.x,s.y,s.w,s.h); for(const r of p.ruas) e(r.x,r.y,1,1); }
+  if(x1<x0) throw Error('O texto não traz nenhum prédio nem rua.');
   const W=x1-x0+2*M,H=y1-y0+2*M; if(W*H>4e6) throw Error('A cidade ficou grande demais para o site.');
   const C={W,H,pecas:[],rua:new Uint8Array(W*H),dono:new Int32Array(W*H).fill(-1),chao:new Uint8Array(W*H),trono:[partes[0].dx-x0+M+(partes[0].w>>1),partes[0].dy-y0+M+(partes[0].h>>1)],cruzadas:[],foraDaArea:0};
   const vistos=new Set();
@@ -49,9 +52,9 @@ export function monta(partes,D){
     const ox=p.dx-x0+M,oy=p.dy-y0+M;
     for(const s of p.salas){
       const chave=[s.x+ox,s.y+oy,s.sala,s.w,s.h].join(); if(partes.length>1&&vistos.has(chave)) continue; vistos.add(chave); // o mesmo prédio em dois lotes conta uma vez
-      const info=D.construcoes[s.sala]||{n:s.sala||'Prédio sem nome',g:'outros',desconhecido:1}, P={i:C.pecas.length,sala:s.sala,n:info.n,g:info.g,info,estrutura:s.estrutura,q:[],portas:[],x0:1e9,y0:1e9,x1:-1,y1:-1,fx0:1e9,fy0:1e9,fx1:-1,fy1:-1,pisos:0,paredes:0,moveis:0};
+      const info=D.construcoes[s.sala]||{n:s.sala?s.sala.replace(/^_/,'').replace(/_(NORMAL|VANILLA)$/,'').replace(/_/g,' ').toLowerCase().replace(/^./,c=>c.toUpperCase()):'Prédio sem nome',g:'outros',desconhecido:1}, P={i:C.pecas.length,sala:s.sala,n:info.n,g:info.g,info,estrutura:s.estrutura,q:[],portas:[],x0:1e9,y0:1e9,x1:-1,y1:-1,fx0:1e9,fy0:1e9,fx1:-1,fy1:-1,pisos:0,paredes:0,moveis:0,conta:0};
       s.d.forEach((v,i)=>{ if(!v) return; const x=ox+s.x+i%s.w,y=oy+s.y+(i/s.w|0); if(x<0||y<0||x>=W||y>=H){ C.foraDaArea++; return; }
-        const k=y*W+x; P.q.push([x,y,v&15]); P.x0=Math.min(P.x0,x); P.y0=Math.min(P.y0,y); P.x1=Math.max(P.x1,x); P.y1=Math.max(P.y1,y);
+        const k=y*W+x; P.q.push([x,y,v&15]); if(info.t&&v>>4>1) P.conta+=info.t[(v>>4)-2]||0; P.x0=Math.min(P.x0,x); P.y0=Math.min(P.y0,y); P.x1=Math.max(P.x1,x); P.y1=Math.max(P.y1,y);
         if(v&PISO){ P.pisos++; P.fx0=Math.min(P.fx0,x); P.fy0=Math.min(P.fy0,y); P.fx1=Math.max(P.fx1,x); P.fy1=Math.max(P.fy1,y); if(v&MOVEL) P.moveis++; } else if(v&PAREDE) P.paredes++; else if(v&PORTA) P.portas.push([x,y]);
         if(C.dono[k]>=0) C.cruzadas.push([x,y]); else { C.dono[k]=P.i; C.chao[k]=v&15; } });
       if(!P.q.length) continue; P.coberto=!!info.p||P.paredes>0; C.pecas.push(P);
@@ -99,7 +102,7 @@ export function confere(C,D,serv){
   const grandes=C.pecas.filter(P=>P.fx1-P.fx0+1>D.salaMax||P.fy1-P.fy0+1>D.salaMax); p(!grandes.length,grandes.length?`${grandes.length} cômodos passam de ${D.salaMax} de lado`:`Nenhum cômodo passa de ${D.salaMax} de lado`,grandes.map(de));
   if(casas.length&&serv.length){ const fora=serv.filter(s=>s.fora.length),ids=new Set(fora.flatMap(s=>s.fora)); p(!fora.length,fora.length?`Casas longe demais de ${fora.map(s=>s.n.toLowerCase()).join(', ')}`:'Todas as casas alcançam os serviços da cidade',[...ids].map(i=>de(C.pecas[i]))); }
   const luz=escuro(C,D); if(C.rua.some(v=>v)) p(!luz.length,luz.length?`${luz.length} quadrados de rua no escuro`:'Nenhuma rua no escuro',luz,true);
-  const novos=C.pecas.filter(P=>P.info.desconhecido); if(novos.length) p(false,`${novos.length} peças que o site não conhece`,novos.map(de));
+  const novos=C.pecas.filter(P=>P.info.desconhecido); if(novos.length) p(false,`${novos.length===1?'1 prédio não existe':novos.length+' prédios não existem'} na versão ${D.versao} do jogo. ${[...new Set(novos.map(P=>P.n))].join(', ')}`,novos.map(de));
   if(C.foraDaArea) p(false,`${C.foraDaArea} quadrados fora da área do texto`);
   return r;
 }

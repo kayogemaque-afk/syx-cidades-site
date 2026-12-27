@@ -1,5 +1,19 @@
 [
  {
+  "id": "dois-bairros-0-17",
+  "nome": "Dois bairros completa, versão 0.17.0",
+  "autor": "Claude",
+  "data": "2026-12-27",
+  "resumo": "Os dois bairros com prisão, quartel, criadouros, mais saber, mais serviços e guarda espalhada.",
+  "partes": [
+   {
+    "arquivo": "dois-bairros-0-17-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
   "id": "cidade-0-15",
   "nome": "Cidade de dois bairros, versão 0.15.0",
   "autor": "Claude",
