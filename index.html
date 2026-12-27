@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17120f">
+<title>Syx Cidades</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2317120f'/%3E%3Cpath d='M2 14V6h2v2h2V6h4v2h2V6h2v8z' fill='%23f0b45c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="mapa" tabindex="0" aria-label="Mapa da cidade. Arraste para andar e use mais e menos para aproximar."></canvas>
+<header>
+  <label class="so-leitor" for="cidade">Cidade</label>
+  <select id="cidade"></select>
+  <button id="abrir">Abrir texto</button>
+</header>
+<div id="zoom" role="group" aria-label="Zoom">
+  <button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button><button id="toda" aria-label="Ver a cidade toda">
+  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+</div>
+<section id="ficha" hidden aria-live="polite"></section>
+<aside id="painel">
+  <button id="puxador" aria-expanded="false" aria-controls="conteudo"><span id="resumo-curto">Carregando</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 13l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  <div id="conteudo">
+    <h1 id="titulo">Syx Cidades</h1><p id="sobre"></p><dl id="numeros"></dl>
+    <h2>Conferência</h2><p class="nota">O site leu o texto que vai para o jogo. Toque num aviso para ver o lugar no mapa.</p><ul id="testes"></ul>
+    <h2>Como ver</h2>
+    <div class="troca" role="radiogroup" aria-label="Modo do mapa"><label><input type="radio" name="modo" value="telhado" checked><span>Telhados</span></label><label><input type="radio" name="modo" value="dentro"><span>Por dentro</span></label></div>
+    <label class="linha"><input type="checkbox" id="nomes" checked> Nomes dos prédios</label>
+    <label class="linha"><input type="checkbox" id="luz"> Luz das tochas</label>
+    <label class="campo" for="servico">Caminhada das casas até</label><select id="servico"></select><p class="nota" id="nota-servico"></p>
+    <h2>Camadas</h2><ul id="camadas"></ul>
+    <h2>Prédios</h2><ul id="predios"></ul>
+    <p class="nota pe">Alcances e tamanhos de Songs of Syx, da Gamatron, na versão <span id="versao"></span>. A prova final é sempre no jogo.</p>
+  </div>
+  <footer><button id="mudar">Pedir mudança</button><button id="aprovar" class="forte">Aprovar</button></footer>
+</aside>
+<dialog id="d-abrir"><form method="dialog"><h2>Abrir uma cidade</h2>
+  <p>Cole o texto da cidade inteira ou de vários lotes. Vale o que o Claude ou o Anti-Gravity gerou para o mod. Ele fica só neste aparelho.</p>
+  <label class="so-leitor" for="cola">Texto da cidade</label><textarea id="cola" rows="6" placeholder="SYX:BB[Name:…" spellcheck="false"></textarea>
+  <label class="arquivo">Escolher arquivos<input type="file" id="arquivos" accept=".txt,text/plain" multiple></label>
+  <label class="campo" for="nome-novo">Nome</label><input id="nome-novo" maxlength="60" placeholder="Cidade de pedra">
+  <p class="erro" id="erro-abrir" role="alert"></p>
+  <div class="acoes"><button value="fechar">Cancelar</button><button id="ver" type="button" class="forte">Ver cidade</button></div></form></dialog>
+<dialog id="d-mudar"><form method="dialog"><h2>Pedir mudança</h2>
+  <p>Escreva o que mudar. Para falar de um prédio, feche aqui, toque nele no mapa e escolha comentar.</p>
+  <ol id="comentarios"></ol>
+  <label class="campo" for="geral">Pedido sobre a cidade toda</label><textarea id="geral" rows="4"></textarea>
+  <p class="erro" id="erro-mudar" role="alert"></p>
+  <div class="acoes"><button value="fechar">Voltar ao mapa</button><button id="montar" type="button" class="forte">Montar mensagem</button></div></form></dialog>
+<dialog id="d-mensagem"><form method="dialog"><h2 id="t-mensagem"></h2>
+  <p>Copie e cole na conversa com o Claude ou com o Anti-Gravity. O site não envia nada sozinho.</p>
+  <label class="so-leitor" for="mensagem">Mensagem</label><textarea id="mensagem" rows="9" readonly></textarea>
+  <p id="copiado" role="status"></p>
+  <div class="acoes"><button value="fechar">Fechar</button><button id="copiar" type="button" class="forte">Copiar mensagem</button></div>
+  <div id="jogo"></div></form></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
