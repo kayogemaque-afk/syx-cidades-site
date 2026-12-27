@@ -11,6 +11,7 @@
 </head>
 <body>
 <canvas id="mapa" tabindex="0" aria-label="Mapa da cidade. Arraste para andar e use mais e menos para aproximar."></canvas>
+<canvas id="regua" aria-hidden="true"></canvas>
 <header>
   <label class="so-leitor" for="cidade">Cidade</label>
   <select id="cidade"></select>
@@ -29,6 +30,7 @@
     <h2>Como ver</h2>
     <div class="troca" role="radiogroup" aria-label="Modo do mapa"><label><input type="radio" name="modo" value="telhado" checked><span>Telhados</span></label><label><input type="radio" name="modo" value="dentro"><span>Por dentro</span></label></div>
     <label class="linha"><input type="checkbox" id="nomes" checked> Nomes dos prédios</label>
+    <label class="linha"><input type="checkbox" id="reguas" checked> Réguas</label><p class="nota">Contam os quadrados a partir do trono, com N, S, L e O para o lado.</p>
     <label class="linha"><input type="checkbox" id="luz"> Luz das tochas</label>
     <label class="campo" for="servico">Caminhada das casas até</label><select id="servico"></select><p class="nota" id="nota-servico"></p>
     <h2>Camadas</h2><ul id="camadas"></ul>

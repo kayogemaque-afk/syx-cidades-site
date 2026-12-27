@@ -3,6 +3,7 @@
 Mapa interativo para ver plantas de cidade de Songs of Syx antes de construir no jogo. O site só mostra e confere. As mudanças na cidade são feitas fora daqui.
 
 - Escolha uma cidade publicada ou cole o texto de cidade inteira do mod Better Blueprints.
+- Meça pelas réguas, que contam os quadrados a partir do trono.
 - Veja telhados ou interior, luz das tochas e a caminhada das casas até cada serviço.
 - Aprove ou peça mudança. O site monta a mensagem, e você cola na conversa.
 
