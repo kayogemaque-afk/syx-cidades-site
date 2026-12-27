@@ -12,6 +12,9 @@ button:hover,select:hover{border-color:var(--ouro)}:focus-visible{outline:3px so
 #regua{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 header{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;display:flex;gap:8px;max-width:calc(100% - var(--larg) - 36px)}
 header select{min-width:0;flex:1;max-width:420px;text-overflow:ellipsis}header button{white-space:nowrap}
+#contador{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 52px);left:12px;display:grid;gap:6px;justify-items:start;max-width:min(340px,calc(100% - 118px));pointer-events:none}#contador button{pointer-events:auto}#contar[aria-pressed=true]{background:var(--ouro);border-color:var(--ouro);color:#24170a}
+#conta{margin:0;padding:9px 12px;background:var(--placa);border:1px solid var(--borda);border-radius:6px;font-size:15px}#mapa.conta{cursor:crosshair}
+body:has(#reguas:checked) #contador{left:38px;top:calc(max(12px,env(safe-area-inset-top)) + 78px)}
 #zoom{position:fixed;left:12px;bottom:20px;display:grid;gap:6px}#zoom button{width:44px;padding:0;font-size:22px;display:grid;place-items:center}
 body:has(#reguas:checked) header{top:calc(max(12px,env(safe-area-inset-top)) + 26px);left:38px}body:has(#reguas:checked) #zoom{left:38px}body:has(#reguas:checked) #ficha{left:98px}
 #painel{position:fixed;inset:0 0 0 auto;width:var(--larg);display:flex;flex-direction:column;background:var(--fundo);border-left:1px solid var(--borda)}
