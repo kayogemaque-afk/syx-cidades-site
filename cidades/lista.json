@@ -1,5 +1,19 @@
 [
  {
+  "id": "citadela-comunal-1600",
+  "nome": "Citadela Comunal 1600",
+  "autor": "Anti-Gravity",
+  "data": "2026-12-27",
+  "resumo": "1.600 moradores no começo.",
+  "partes": [
+   {
+    "arquivo": "citadela-comunal-1600-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
   "id": "citadela-densa-1600",
   "nome": "Citadela Densa 1600",
   "autor": "Anti-Gravity",
