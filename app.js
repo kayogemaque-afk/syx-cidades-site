@@ -58,21 +58,48 @@ function desenha(){
 }
 // ---------- réguas ----------
 const FX=26,rg=$('regua'),rx=rg.getContext('2d'); let rato=null;
-/** Uma régua no alto e outra na esquerda, contando a partir do meio do trono. O prédio escolhido e o cursor aparecem marcados nelas. */
+/** Uma régua no alto e outra na esquerda, contando a partir do meio do trono. De perto, cada quadrado tem a sua casa numerada. */
 function reguas(){
-  rx.setTransform(1,0,0,1,0,0); rx.clearRect(0,0,rg.width,rg.height); if(!C||!$('reguas').checked) return;
-  const z=vista.z,passo=[1,2,5,10,25,50,100].find(p=>p*z>=52)||200,fino=[1,5,10,25,50].find(p=>p*z>=6&&passo%p===0)||passo,P=C.pecas[escolhido];
+  rx.setTransform(1,0,0,1,0,0); rx.clearRect(0,0,rg.width,rg.height); if(!C) return; rx.textAlign='center'; rx.textBaseline='middle';
+  contagem(); if(!$('reguas').checked) return;
+  const z=vista.z,um=z>=22,passo=um?1:[5,10,25,50,100].find(p=>p*z>=52)||200,fino=[1,5,10,25,50].find(p=>p*z>=6&&passo%p===0)||passo,P=C.pecas[escolhido];
   for(const v of [0,1]){ // 0 é a do alto, 1 é a da esquerda, desenhada deitada e virada
-    v?rx.setTransform(0,-DPR,DPR,0,0,LY*DPR):rx.setTransform(DPR,0,0,DPR,0,0);
-    const fim=v?LY:LX,ini=v?vista.y:vista.x,t0=C.trono[v],lado=v?'NS':'OL',px=n=>{ const a=(t0+n+.5-ini)*z; return v?LY-a:a; };
+    const vira=()=>v?rx.setTransform(0,-DPR,DPR,0,0,LY*DPR):rx.setTransform(DPR,0,0,DPR,0,0); vira();
+    const fim=v?LY:LX,ini=v?vista.y:vista.x,t0=C.trono[v],lado=v?'NS':'OL',px=n=>{ const a=(t0+n+.5-ini)*z; return v?LY-a:a; },nome=n=>n?`${lado[+(n>0)]} ${Math.abs(n)}`:'0';
+    const escreve=(t,a,y)=>{ if(v&&um){ rx.setTransform(DPR,0,0,DPR,0,0); rx.fillText(t,FX/2-1,LY-a); vira(); } else rx.fillText(t,a,y); }; // de perto, os números da esquerda ficam em pé
     rx.fillStyle='#17120ff2'; rx.fillRect(0,0,fim,FX); rx.fillStyle='#43362a'; rx.fillRect(0,FX-1,fim,1);
     if(P){ const [a,b]=v?[P.y0,P.y1]:[P.x0,P.x1],i=px(a-t0-.5),f=px(b-t0+.5); rx.fillStyle='#f0b45c80'; rx.fillRect(Math.min(i,f),0,Math.abs(f-i),FX-1); }
-    rx.font='600 12px Inter,system-ui,sans-serif'; rx.textAlign='center'; rx.textBaseline='middle';
-    for(let n=Math.ceil((ini-t0-.5)/fino)*fino;n<=ini+fim/z-t0;n+=fino){ const a=px(n),g=n%passo===0; rx.fillStyle=g?'#eadec6':'#8d7d65'; rx.fillRect(Math.round(a),FX-(g?8:5),1,g?8:5); if(g&&(v?a<fim-FX-14:a>FX+14)){ rx.fillStyle=n?'#eadec6':'#f0b45c'; rx.fillText(n?`${lado[+(n>0)]} ${Math.abs(n)}`:'0',a,9); } }
-    if(rato){ const n=Math.floor(ini+rato[v]/z)-t0,a=px(n),t=n?`${lado[+(n>0)]} ${Math.abs(n)}`:'0',w=rx.measureText(t).width+10; rx.fillStyle='#f0b45c'; rx.fillRect(a-w/2,0,w,FX-1); rx.fillStyle='#24170a'; rx.fillText(t,a,FX/2); }
+    rx.font=`600 ${um?11:12}px Inter,system-ui,sans-serif`;
+    for(let n=Math.ceil((ini-t0-1)/fino)*fino;n<=ini+fim/z-t0;n+=fino){ const a=px(n),g=n%passo===0;
+      if(um){ if(n%2===0){ rx.fillStyle='#ffffff14'; rx.fillRect(a-z/2,0,z,FX-1); } rx.fillStyle='#8d7d65'; rx.fillRect(Math.round(a-z/2),0,1,FX-1); }
+      else { rx.fillStyle=g?'#eadec6':'#8d7d65'; rx.fillRect(Math.round(a),FX-(g?8:5),1,g?8:5); }
+      if(g&&(v?a<fim-FX-(um?z/2:14):a>FX+(um?z/2:14))){ rx.fillStyle=n%10||!um?(n?'#eadec6':'#f0b45c'):'#f0b45c'; escreve(um?Math.abs(n):nome(n),a,um?FX/2:9); } }
+    if(rato){ const n=Math.floor(ini+rato[v]/z)-t0,a=px(n),t=nome(n),w=rx.measureText(t).width+10; rx.fillStyle='#f0b45c'; rx.fillRect(a-w/2,0,w,FX-1); rx.fillStyle='#24170a'; rx.fillText(t,a,FX/2); }
   }
   rx.setTransform(DPR,0,0,DPR,0,0); rx.fillStyle='#17120f'; rx.fillRect(0,0,FX,FX);
+  if(um){ // de perto o número vem sem letra, e o canto diz o lado em que a vista está
+    const [a,b,w,h]=livre(),l=(v,m)=>{ const n=Math.floor(m)-C.trono[v]; return n?(v?'NS':'OL')[+(n>0)]:''; }; rx.fillStyle='#f0b45c'; rx.font='600 12px Inter,system-ui,sans-serif'; rx.fillText(l(1,vista.y+(b+h/2)/z)+l(0,vista.x+(a+w/2)/z),FX/2,FX/2); }
 }
+// ---------- contar quadrados ----------
+let contando=false,ponto=null,ponto2=null;
+/** Os quadrados entre dois pontos, sem os próprios pontos. Fora da linha reta, anda de lado e depois vira a esquina. */
+function entre([ax,ay],[bx,by]){ const r=[],sx=Math.sign(bx-ax),sy=Math.sign(by-ay); let x=ax,y=ay; while(x!==bx){ x+=sx; r.push([x,y]); } while(y!==by){ y+=sy; r.push([x,y]); } r.pop(); return r; }
+function contagem(){
+  if(!contando) return; const z=vista.z,b=ponto2||(ponto&&rato&&!dedos.size?quadrado(...rato):null),tela=(x,y)=>[(x-vista.x)*z,(y-vista.y)*z]; rx.setTransform(DPR,0,0,DPR,0,0);
+  const L=ponto&&b?entre(ponto,b):[],cada=[1,5,10,25,50].find(p=>p*z>=16)||100; rx.font=`600 ${Math.max(11,Math.min(18,z*.5))}px Inter,system-ui,sans-serif`; rx.lineJoin='round';
+  L.forEach(([x,y],i)=>{ const [a,c]=tela(x,y); rx.fillStyle=i%2?'#ffd98a':'#f0b45c'; rx.fillRect(a,c,z,z); if(z>=8){ rx.strokeStyle='#24170a'; rx.lineWidth=1; rx.strokeRect(a+.5,c+.5,z-1,z-1); } });
+  L.forEach(([x,y],i)=>{ if((i+1)%cada||cada>1&&(L.length-i)*z<14) return; const [a,c]=tela(x+.5,y+.5); if(cada>1){ rx.strokeStyle='#fff6e2'; rx.lineWidth=4; rx.strokeText(i+1,a,c); } rx.fillStyle='#24170a'; rx.fillText(i+1,a,c); });
+  for(const q of [ponto,b]) if(q){ const [a,c]=tela(...q),t=Math.max(z,7),f=(t-z)/2; rx.strokeStyle='#17120f'; rx.lineWidth=5; rx.strokeRect(a-f,c-f,t,t); rx.strokeStyle='#4fd8ff'; rx.lineWidth=3; rx.strokeRect(a-f,c-f,t,t); }
+  $('conta').textContent=!ponto?'Toque no primeiro ponto. Depois toque no segundo.':!b?'Agora toque no segundo ponto.':resultado(L.length,b);
+}
+function resultado(n,b){ const dx=b[0]-ponto[0],dy=b[1]-ponto[1]; if(!dx&&!dy) return 'Os dois pontos estão no mesmo quadrado.';
+  const t=n?`${num(n)} ${n>1?'quadrados':'quadrado'} entre os dois pontos`:'Os dois pontos estão encostados'; return `${t}${dx&&dy&&n?`, andando ${num(Math.abs(dx))} de lado e ${num(Math.abs(dy))} ${dy<0?'para cima':'para baixo'}`:''}. Contando os dois pontos, são ${num(n+2)}.`; }
+const quadrado=(px,py)=>[Math.max(0,Math.min(C.W-1,Math.floor(vista.x+px/vista.z))),Math.max(0,Math.min(C.H-1,Math.floor(vista.y+py/vista.z)))];
+/** O dedo é largo, então ele gruda na tocha, árvore ou banco mais perto. O mouse marca o quadrado exato. */
+function marca(px,py,dedo){ let q=quadrado(px,py); if(dedo){ let m=18; for(const P of C.pecas) if(P.g==='enfeites'&&P.x0===P.x1&&P.y0===P.y1&&!desligados.has(P.g)){ const d=Math.hypot((P.x0+.5-vista.x)*vista.z-px,(P.y0+.5-vista.y)*vista.z-py); if(d<m){ m=d; q=[P.x0,P.y0]; } } }
+  if(!ponto||ponto2){ ponto=q; ponto2=null; } else ponto2=q; reguas(); }
+function conta(v){ contando=v; ponto=ponto2=null; $('contar').setAttribute('aria-pressed',v); $('conta').hidden=!v; cv.classList.toggle('conta',v); if(v){ fecha(); mostra(-1); } reguas(); }
+$('contar').onclick=()=>conta(!contando);
 function linhas(t,w){ const L=[]; for(const p of t.split(' ')){ if(ctx.measureText(p).width>w) return null; const u=L.at(-1); if(u&&ctx.measureText(u+' '+p).width<=w) L[L.length-1]=u+' '+p; else L.push(p); } return L; }
 
 // ---------- navegação ----------
@@ -91,10 +118,10 @@ cv.addEventListener('pointermove',e=>{ const v=dedos.get(e.pointerId); if(!v||!C
   else { const o=[...dedos].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(v[0]-o[0],v[1]-o[1]),d1=Math.hypot(n[0]-o[0],n[1]-o[1]); vista.x-=(n[0]-v[0])/2/vista.z; vista.y-=(n[1]-v[1])/2/vista.z; dedos.set(e.pointerId,n); if(d0>5) zoom(d1/d0,(n[0]+o[0])/2,(n[1]+o[1])/2); }
   prende(); pinta(); });
 cv.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'){ rato=[e.clientX,e.clientY]; if(!dedos.size) reguas(); } }); cv.addEventListener('pointerleave',()=>{ rato=null; reguas(); });
-const solta=e=>{ if(!dedos.delete(e.pointerId)) return; if(!dedos.size) cv.classList.remove('puxa'); if(e.type==='pointerup'&&andou<7&&!dedos.size) toca(e.clientX,e.clientY); };
+const solta=e=>{ if(!dedos.delete(e.pointerId)) return; if(!dedos.size) cv.classList.remove('puxa'); if(e.type==='pointerup'&&andou<7&&!dedos.size&&C) contando?marca(e.clientX,e.clientY,e.pointerType!=='mouse'):toca(e.clientX,e.clientY); };
 cv.addEventListener('pointerup',solta); cv.addEventListener('pointercancel',solta);
 cv.addEventListener('wheel',e=>{ e.preventDefault(); zoom(Math.exp(-e.deltaY*(e.deltaMode?.05:.0016)),e.clientX,e.clientY); },{passive:false});
-cv.addEventListener('keydown',e=>{ const p=60/vista.z,m={ArrowLeft:[-p,0],ArrowRight:[p,0],ArrowUp:[0,-p],ArrowDown:[0,p]}[e.key]; if(m&&C){ vista.x+=m[0]; vista.y+=m[1]; prende(); pinta(); e.preventDefault(); } else if(e.key==='+'||e.key==='=') meio(1.4); else if(e.key==='-') meio(1/1.4); else if(e.key==='0') toda(); else if(e.key==='Escape') mostra(-1); });
+cv.addEventListener('keydown',e=>{ const p=60/vista.z,m={ArrowLeft:[-p,0],ArrowRight:[p,0],ArrowUp:[0,-p],ArrowDown:[0,p]}[e.key]; if(m&&C){ vista.x+=m[0]; vista.y+=m[1]; prende(); pinta(); e.preventDefault(); } else if(e.key==='+'||e.key==='=') meio(1.4); else if(e.key==='-') meio(1/1.4); else if(e.key==='0') toda(); else if(e.key==='Escape') contando?conta(false):mostra(-1); });
 $('mais').onclick=()=>meio(1.5); $('menos').onclick=()=>meio(1/1.5); $('toda').onclick=toda; addEventListener('resize',mede);
 
 // ---------- ficha do prédio ----------
@@ -150,7 +177,7 @@ async function carrega(c){
     const partes=[]; for(const p of c.partes){ let t=p.texto; if(!t){ const r=await fetch('cidades/'+p.arquivo,{cache:'no-cache'}); if(!r.ok) throw Error('Não achei o texto desta cidade no site.'); t=await r.text(); } for(const q of await leTextos(t)) partes.push({...q,dx:p.dx||0,dy:p.dy||0}); }
     const N=monta(partes,D),S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
     C=N; serv=S; testes=T; C.tochas=tochas(C,D); C.faixas=[]; for(let y=0;y<C.H;y++) for(let x=0;x<C.W;){ const t=C.rua[y*C.W+x]; if(!t){ x++; continue; } let n=1; while(x+n<C.W&&C.rua[y*C.W+x+n]===t) n++; C.faixas.push([x,y,n,t]); x+=n; }
-    atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?'no trono':[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
+    atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?'no trono':[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; ponto=ponto2=null; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
     $('geral').value=''; painel(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
   }catch(e){ if(vez!==pedido) return true; if(c.local) throw e; $('resumo-curto').textContent='Não abriu'; $('titulo').textContent='Esta cidade não abriu'; $('sobre').textContent=e.message; return false; }
 }
