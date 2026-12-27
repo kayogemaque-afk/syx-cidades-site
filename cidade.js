@@ -52,9 +52,9 @@ export function monta(partes,D){
     const ox=p.dx-x0+M,oy=p.dy-y0+M;
     for(const s of p.salas){
       const chave=[s.x+ox,s.y+oy,s.sala,s.w,s.h].join(); if(partes.length>1&&vistos.has(chave)) continue; vistos.add(chave); // o mesmo prédio em dois lotes conta uma vez
-      const info=D.construcoes[s.sala]||{n:s.sala?s.sala.replace(/^_/,'').replace(/_(NORMAL|VANILLA)$/,'').replace(/_/g,' ').toLowerCase().replace(/^./,c=>c.toUpperCase()):'Prédio sem nome',g:'outros',desconhecido:1}, P={i:C.pecas.length,sala:s.sala,n:info.n,g:info.g,info,estrutura:s.estrutura,q:[],portas:[],x0:1e9,y0:1e9,x1:-1,y1:-1,fx0:1e9,fy0:1e9,fx1:-1,fy1:-1,pisos:0,paredes:0,moveis:0,conta:0};
+      const info=D.construcoes[s.sala]||{n:s.sala?s.sala.replace(/^_/,'').replace(/_(NORMAL|VANILLA)$/,'').replace(/_/g,' ').toLowerCase().replace(/^./,c=>c.toUpperCase()):'Prédio sem nome',g:'outros',desconhecido:1}, P={i:C.pecas.length,sala:s.sala,n:info.n,g:info.g,info,estrutura:s.estrutura,q:[],portas:[],x0:1e9,y0:1e9,x1:-1,y1:-1,fx0:1e9,fy0:1e9,fx1:-1,fy1:-1,pisos:0,paredes:0,moveis:0,conta:0,peso:0};
       s.d.forEach((v,i)=>{ if(!v) return; const x=ox+s.x+i%s.w,y=oy+s.y+(i/s.w|0); if(x<0||y<0||x>=W||y>=H){ C.foraDaArea++; return; }
-        const k=y*W+x; P.q.push([x,y,v&15]); if(info.t&&v>>4>1) P.conta+=info.t[(v>>4)-2]||0; P.x0=Math.min(P.x0,x); P.y0=Math.min(P.y0,y); P.x1=Math.max(P.x1,x); P.y1=Math.max(P.y1,y);
+        const k=y*W+x; P.q.push([x,y,v&15]); if(info.c?.l&&v>>4>1) P.peso+=info.c.l[(v>>4)-2]||0; if(info.t&&v>>4>1) P.conta+=info.t[(v>>4)-2]||0; P.x0=Math.min(P.x0,x); P.y0=Math.min(P.y0,y); P.x1=Math.max(P.x1,x); P.y1=Math.max(P.y1,y);
         if(v&PISO){ P.pisos++; P.fx0=Math.min(P.fx0,x); P.fy0=Math.min(P.fy0,y); P.fx1=Math.max(P.fx1,x); P.fy1=Math.max(P.fy1,y); if(v&MOVEL) P.moveis++; } else if(v&PAREDE) P.paredes++; else if(v&PORTA) P.portas.push([x,y]);
         if(C.dono[k]>=0) C.cruzadas.push([x,y]); else { C.dono[k]=P.i; C.chao[k]=v&15; } });
       if(!P.q.length) continue; P.coberto=!!info.p||P.paredes>0; C.pecas.push(P);
@@ -93,6 +93,12 @@ export function confere(C,D,serv){
   if(casas.length){
     const ruins=casas.filter(c=>!c.moradores); p(!ruins.length,ruins.length?`${ruins.length} casas fora do tamanho do jogo. Uma fileira inteira num cômodo só vira uma casa só`:'Cada casa tem um tamanho que o jogo oferece',ruins.map(de));
   }
+  const cc=contas(C,D),br=n=>Math.round(n).toLocaleString('pt-BR');
+  if(cc.moradores){
+    p(cc.total>=cc.come,cc.total>=cc.come?`A comida feita na cidade cobre os ${br(cc.moradores)} moradores do começo`:`A cidade faz ${br(cc.total)} de comida por dia e os moradores do começo comem ${br(cc.come)}`,[],true);
+    const pouco=Object.entries(cc.atende).filter(([,v])=>v<cc.moradores); p(!pouco.length,pouco.length?`Não atende todos os moradores do começo. ${pouco.map(([n,v])=>`${n} atende ${br(v)}`).join(', ')}`:'Os serviços presentes têm lugar para os moradores do começo',[],true);
+    p(cc.gente<=cc.moradores,cc.gente<=cc.moradores?'As vagas de trabalho contadas cabem nos moradores do começo':`Há ${br(cc.gente)} vagas de trabalho para ${br(cc.moradores)} moradores no começo`,[],true);
+  }
   const semPorta=C.pecas.filter(P=>P.coberto&&!P.portas.length); p(!semPorta.length,semPorta.length?`${semPorta.length} prédios cobertos sem porta`:'Todo prédio coberto tem porta',semPorta.map(de));
   const furos=[]; for(const P of C.pecas) if(P.coberto){ const f=P.q.find(([x,y,v])=>{ if(!(v&PISO)) return false; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const X=x+a,Y=y+b; if(X<0||Y<0||X>=W||Y>=H) return true; const k=Y*W+X; if(C.dono[k]===P.i) continue; if(!(C.chao[k]&(PAREDE|PORTA))&&!(C.dono[k]>=0&&C.pecas[C.dono[k]].coberto)) return true; } return false; }); if(f) furos.push(f); }
   p(!furos.length,furos.length?`${furos.length} prédios com falha na parede`:'As paredes fecham todos os prédios cobertos',furos);
@@ -110,4 +116,20 @@ export function tochas(C,D){ return C.pecas.filter(P=>P.sala==='MONUMENT_TORCH')
 function escuro(C,D){
   const {W,H}=C,L=new Uint8Array(W*H); for(const [cx,cy,r] of tochas(C,D)) for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(H,cy+r);y++) for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(W,cx+r);x++) if(Math.hypot(x+.5-cx,y+.5-cy)<=r) L[y*W+x]=1;
   const f=[]; for(let k=0;k<W*H;k++) if(C.rua[k]===1&&!L[k]&&C.dono[k]<0) f.push([k%W,k/W|0]); return f;
+}
+
+/** Gente, produção e atendimento de um prédio por dia no nível 1, com todas as vagas cheias. */
+export function rende(P){
+  const c=P.info.c; if(!c) return null; const w=P.x1-P.x0+1,h=P.y1-P.y0+1;
+  const area=c.q?(P.sala.startsWith('PASTURE')?Math.max(0,(w-2)*(h-2)):P.pisos):0, gente=c.q?area/c.q:Math.ceil(P.peso*c.w), vezes=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,v*gente]));
+  return {gente,sai:vezes(c.o),entra:vezes(c.e),atende:c.m?P.peso*c.m:0,saber:c.s?c.s*gente:0};
+}
+const COMIDA=['BREAD','VEGETABLE','FRUIT','MEAT','EGG','MUSHROOM','FISH'];
+/** Soma a cidade toda. O pão conta só até onde o grão dá. */
+export function contas(C,D){
+  const r={gente:0,sai:{},entra:{},atende:{},saber:{},comida:{},come:0,moradores:0,caixas:0}, soma=(o,k,v)=>o[k]=(o[k]||0)+v;
+  for(const P of C.pecas){ if(P.moradores) r.moradores+=P.moradores[0]; if(P.sala==='_STOCKPILE') r.caixas+=P.conta; const x=rende(P); if(!x) continue; r.gente+=x.gente;
+    for(const k in x.sai) soma(r.sai,k,x.sai[k]); for(const k in x.entra) soma(r.entra,k,x.entra[k]); if(x.atende) soma(r.atende,P.n,x.atende); if(x.saber) soma(r.saber,P.n,x.saber); }
+  for(const k of COMIDA) if(r.sai[k]) r.comida[k]=k==='BREAD'?Math.min(r.sai.BREAD,r.sai.GRAIN||0):r.sai[k];
+  r.come=r.moradores*D.fome; r.total=Object.values(r.comida).reduce((a,b)=>a+b,0); return r;
 }
