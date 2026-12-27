@@ -1,5 +1,19 @@
 [
  {
+  "id": "anel-comunal-1600",
+  "nome": "Anel Comunal 1600",
+  "autor": "Anti-Gravity",
+  "data": "2026-12-27",
+  "resumo": "1.600 moradores no começo (160 casas comunais 5x6 em anel concêntrico compacto 211x211, sem grade 45x45).",
+  "partes": [
+   {
+    "arquivo": "anel-comunal-1600-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
   "id": "citadela-comunal-1600",
   "nome": "Citadela Comunal 1600",
   "autor": "Anti-Gravity",
