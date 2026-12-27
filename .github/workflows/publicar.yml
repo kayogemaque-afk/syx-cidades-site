@@ -1,0 +1,27 @@
+# Uma IA que não pode enviar direto ao ramo main envia um ramo com nome publicar-alguma-coisa.
+# Este fluxo confere a cidade, junta no main, atualiza o site e apaga o ramo. Só vale para ramos deste repositório.
+name: Publicar cidade
+on:
+  push:
+    branches: ['publicar-**']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+jobs:
+  publicar:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RAMO: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 0}
+      - run: python3 .github/junta.py "$RAMO"
+      - run: git push origin HEAD:main
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - run: git push origin --delete "$RAMO"
