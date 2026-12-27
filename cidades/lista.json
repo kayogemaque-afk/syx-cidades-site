@@ -2,9 +2,9 @@
  {
   "id": "cidade-1000-semente-1",
   "nome": "Cidade 1000 semente 1",
-  "autor": "Antigravity",
+  "autor": "Anti-Gravity",
   "data": "2026-12-27",
-  "resumo": "1.280 moradores no começo (1 bairro), comida 748 por dia, 1.160 vagas de trabalho e todos os serviços no alcance.",
+  "resumo": "1.280 moradores no começo (1 bairro), comida 748 por dia, 1.160 vagas de trabalho",
   "partes": [
    {
     "arquivo": "cidade-1000-semente-1-1.txt",
