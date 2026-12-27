@@ -1,0 +1,35 @@
+[
+ {
+  "id": "cidade-0-15",
+  "nome": "Cidade de dois bairros, versão 0.15.0",
+  "autor": "Claude",
+  "data": "2026-12-26",
+  "resumo": "O bairro do guia repetido a leste, para passar de 2.000 moradores.",
+  "partes": [
+   {
+    "arquivo": "cidade-0-15-1.txt",
+    "dx": 0,
+    "dy": 0
+   },
+   {
+    "arquivo": "cidade-0-15-2.txt",
+    "dx": 150,
+    "dy": 0
+   }
+  ]
+ },
+ {
+  "id": "bairro-0-15",
+  "nome": "Um bairro, versão 0.15.0",
+  "autor": "Claude",
+  "data": "2026-12-26",
+  "resumo": "O bairro completo do guia, com casas de 3 por 5.",
+  "partes": [
+   {
+    "arquivo": "bairro-0-15-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ }
+]

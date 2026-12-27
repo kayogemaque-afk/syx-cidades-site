@@ -1,0 +1,154 @@
+import {leTextos,codigo,monta,servicos,confere,tochas,PISO,PAREDE,PORTA,MOVEL} from './cidade.js';
+const $=i=>document.getElementById(i),el=(t,o={},...f)=>{ const e=Object.assign(document.createElement(t),o); e.append(...f); return e; };
+const GRUPOS={casas:['Casas','#c1543a'],comercio:['Comércio e largo','#dd9437'],administracao:['Administração','#8d72c4'],saber:['Saber','#4b83b8'],saude:['Saúde e assistência','#d9d3c4'],religioso:['Religioso','#e3bd4a'],depositos:['Depósitos','#8f653c'],industria:['Indústria','#6d6470'],comida:['Campos e criadouros','#86a044'],manutencao:['Manutenção','#cf6f9b'],seguranca:['Segurança','#b32f3b'],exercito:['Exército','#7c2230'],lazer:['Lazer','#45a88d'],agua:['Água','#3f8fc4'],enfeites:['Tochas, árvores e bancos','#5f9447'],outros:['Outros','#a09a90'],ruas:['Ruas','#c9b793']};
+const CAMPO={FARM_GRAIN:'#c7a546',FARM_COTTON:'#d8d3bd',FARM_FRUIT:'#a8603f',FARM_VEG:'#6f9a3d'};
+let D,lista=[],atual=null,C=null,serv=[],testes=[],marcas=[],escolhido=-1,realce=null,desligados=new Set(),vista={x:0,y:0,z:4},coments=[],pedido=0;
+const cv=$('mapa'),ctx=cv.getContext('2d'); let LX=0,LY=0,DPR=1,marcado=false;
+
+const cor=(h,f)=>{ const n=parseInt(h.slice(1),16); return '#'+[16,8,0].map(s=>Math.max(0,Math.min(255,Math.round((n>>s&255)*f))).toString(16).padStart(2,'0')).join(''); };
+const celular=()=>innerWidth<=800,num=n=>n.toLocaleString('pt-BR');
+const pinta=()=>{ if(!marcado){ marcado=true; requestAnimationFrame(()=>{ marcado=false; desenha(); }); } };
+
+// ---------- desenho ----------
+function telhado(x,y,w,h,c,z){ // quatro águas, com a cumeeira no lado comprido
+  const m=Math.min(w,h)/2,a=w>=h?[x+m,y+h/2]:[x+w/2,y+m],b=w>=h?[x+w-m,y+h/2]:[x+w/2,y+h-m];
+  const f=(k,...p)=>{ ctx.fillStyle=cor(c,k); ctx.beginPath(); p.forEach(([i,j],n)=>n?ctx.lineTo(i,j):ctx.moveTo(i,j)); ctx.closePath(); ctx.fill(); };
+  const A=[x,y],B=[x+w,y],E=[x+w,y+h],F=[x,y+h];
+  if(w>=h){ f(1.12,A,B,b,a); f(.72,F,E,b,a); f(.92,A,a,F); f(.82,B,b,E); } else { f(1.12,A,B,a); f(.72,F,E,b); f(.96,A,a,b,F); f(.82,B,a,b,E); }
+  if(z>2.5){ ctx.strokeStyle='#2a1a14'; ctx.lineWidth=.16; ctx.strokeRect(x,y,w,h); }
+}
+function peca(P,z,dentro){
+  const {x0,y0}=P,w=P.x1-x0+1,h=P.y1-y0+1,c=GRUPOS[P.g][1],R=(x,y,a,b,k)=>{ ctx.fillStyle=k; ctx.fillRect(x,y,a,b); },bola=(x,y,r,k)=>{ ctx.fillStyle=k; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); };
+  if(P.g==='agua'){ for(const [x,y] of P.q) R(x,y,1.03,1.03,P.sala==='_WATERCANAL'?'#4a90bd':'#367fae'); return; }
+  if(P.sala==='MONUMENT_TORCH'){ R(x0+w*.18,y0+h*.18,w*.64,h*.64,'#54483f'); bola(x0+w/2,y0+h/2,w*.24,'#ffb640'); return; }
+  if(P.sala==='MONUMENT_NATURE'){ bola(x0+w/2+.08*w,y0+h/2+.1*h,w*.48,'#25401f'); bola(x0+w/2,y0+h/2,w*.45,'#3f7336'); bola(x0+w*.4,y0+h*.4,w*.2,'#5d9549'); return; }
+  if(P.sala==='_BENCH'){ R(x0+.1,y0+.2,w-.2,h-.4,'#6b4527'); return; }
+  if(P.g==='enfeites'){ R(x0+.2,y0+.2,w-.4,h-.4,'#8d877c'); bola(x0+w/2,y0+h/2,w*.25,'#d0c9ba'); return; }
+  if(P.g==='comida'&&!P.coberto){ const k=CAMPO[P.sala]||c,pasto=P.sala.startsWith('PASTURE'); for(const [x,y] of P.q) R(x,y,1.03,1.03,k); if(z>2&&!pasto){ ctx.fillStyle=cor(k,.8); for(let x=x0;x<=P.x1;x+=2) ctx.fillRect(x+.3,y0,.5,h); } if(pasto){ ctx.strokeStyle='#4d3520'; ctx.lineWidth=.5; ctx.strokeRect(x0+.3,y0+.3,w-.6,h-.6); }
+    for(const [x,y,v] of P.q) if(v&MOVEL) R(x,y,1,1,'#5c4128'); return; }
+  if(P.coberto&&!dentro){ telhado(x0,y0,w,h,P.g==='casas'?cor(c,.93+(P.i*7%5)*.035):c,z); for(const [x,y] of P.portas) R(x+.15,y+.15,.7,.7,'#ffd08a'); return; }
+  const chao=P.coberto?'#b9a88b':'#cdbb99';
+  for(const [x,y,v] of P.q) if(v&(PAREDE)) R(x,y,1.03,1.03,'#40352d'); else R(x,y,1.03,1.03,v&MOVEL?chao:v&PISO?chao:'#ec923c');
+  for(const [x,y,v] of P.q) if(v&MOVEL) R(x+.06,y+.06,.88,.88,c);
+  if(!P.coberto&&z>2){ ctx.strokeStyle=cor(c,.55); ctx.lineWidth=.2; ctx.strokeRect(x0+.1,y0+.1,w-.2,h-.2); }
+}
+function desenha(){
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#4f5f35'; ctx.fillRect(0,0,cv.width,cv.height); if(!C) return;
+  const {x:X,y:Y,z}=vista,T=()=>ctx.setTransform(DPR*z,0,0,DPR*z,-X*z*DPR,-Y*z*DPR); T();
+  const a0=X-1,b0=Y-1,a1=X+LX/z+1,b1=Y+LY/z+1;
+  ctx.fillStyle='#75884b'; ctx.fillRect(0,0,C.W,C.H);
+  ctx.fillStyle='#6b7e44'; for(let y=Math.max(0,b0|0);y<Math.min(C.H,b1);y++) for(let x=Math.max(0,a0|0);x<Math.min(C.W,a1);x++) if(((x*73^y*151^(x*y))&15)===3) ctx.fillRect(x,y,1.02,1.02);
+  if(!desligados.has('ruas')) for(const [x,y,n,t] of C.faixas) if(y>=b0&&y<=b1&&x+n>=a0&&x<=a1){ ctx.fillStyle=t===1?'#cbb993':'#9fb0b8'; ctx.fillRect(x,y,n+.02,1.02); }
+  if(z>9){ ctx.fillStyle='#00000012'; for(let x=Math.max(0,a0|0);x<Math.min(C.W,a1);x++) ctx.fillRect(x,Math.max(0,b0),.04,Math.min(C.H,b1)-Math.max(0,b0)); for(let y=Math.max(0,b0|0);y<Math.min(C.H,b1);y++) ctx.fillRect(Math.max(0,a0),y,Math.min(C.W,a1)-Math.max(0,a0),.04); }
+  const dentro=document.querySelector('[name=modo]:checked').value==='dentro',vis=C.pecas.filter(P=>!desligados.has(P.g)&&P.x1>=a0&&P.x0<=a1&&P.y1>=b0&&P.y0<=b1);
+  for(const P of vis) if(P.g!=='enfeites') peca(P,z,dentro); for(const P of vis) if(P.g==='enfeites') peca(P,z,dentro);
+  const [tx,ty]=C.trono; ctx.fillStyle='#b3302c'; ctx.strokeStyle='#ffe3a1'; ctx.lineWidth=.4; if(C.dono[ty*C.W+tx]<0||C.pecas[C.dono[ty*C.W+tx]].sala==='_THRONE'){ ctx.fillRect(tx-2,ty-1,5,3); ctx.strokeRect(tx-2,ty-1,5,3); }
+  if($('luz').checked){ // escurece tudo e abre um círculo em cada tocha
+    const L=desenha.luz??=document.createElement('canvas'); L.width=cv.width; L.height=cv.height; const l=L.getContext('2d'); l.fillStyle='#0b0a1cb8'; l.fillRect(0,0,L.width,L.height); l.globalCompositeOperation='destination-out'; l.setTransform(DPR*z,0,0,DPR*z,-X*z*DPR,-Y*z*DPR); l.beginPath(); for(const [x,y,r] of C.tochas){ l.moveTo(x+r,y); l.arc(x,y,r,0,7); } l.fill(); ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(L,0,0); T();
+  }
+  const s=serv.find(s=>s.n===$('servico').value); if(s){ for(const [i,d] of s.dist){ const P=C.pecas[i],f=d/s.alcance; ctx.fillStyle=f>1?'#ff2f1f':f>.75?'#ffcf3f':'#58c26a'; ctx.globalAlpha=.86; ctx.fillRect(P.x0,P.y0,P.x1-P.x0+1,P.y1-P.y0+1); ctx.globalAlpha=1; ctx.strokeStyle='#17120f'; ctx.lineWidth=.15; ctx.strokeRect(P.x0,P.y0,P.x1-P.x0+1,P.y1-P.y0+1); } for(const P of s.P){ ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(.5,2.5/z); ctx.strokeRect(P.x0,P.y0,P.x1-P.x0+1,P.y1-P.y0+1); } }
+  const aro=(P,k)=>{ ctx.strokeStyle='#17120f'; ctx.lineWidth=6/z; ctx.strokeRect(P.x0,P.y0,P.x1-P.x0+1,P.y1-P.y0+1); ctx.strokeStyle=k; ctx.lineWidth=3/z; ctx.strokeRect(P.x0,P.y0,P.x1-P.x0+1,P.y1-P.y0+1); };
+  if(realce) for(const P of C.pecas) if(P.n===realce) aro(P,'#ffe14d'); if(escolhido>=0) aro(C.pecas[escolhido],'#fff');
+  ctx.setTransform(DPR,0,0,DPR,0,0); const tela=(x,y)=>[(x-X)*z,(y-Y)*z];
+  for(const [x,y] of marcas){ const [a,b]=tela(x+.5,y+.5); if(a<-9||b<-9||a>LX+9||b>LY+9) continue; ctx.fillStyle='#ff3b24'; ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(a,b,Math.max(4,z*.45),0,7); ctx.fill(); ctx.stroke(); }
+  if($('nomes').checked){ ctx.font='600 13px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
+    for(const P of vis){ if(P.g==='casas'||P.g==='enfeites'||P.g==='agua') continue; const w=(P.x1-P.x0+1)*z,h=(P.y1-P.y0+1)*z,L=linhas(P.n,w-6); if(!L||h<L.length*15+4) continue; const [a,b]=tela((P.x0+P.x1+1)/2,(P.y0+P.y1+1)/2); L.forEach((t,i)=>{ const y=b+(i-(L.length-1)/2)*15; ctx.strokeStyle='#17120fe0'; ctx.lineWidth=4; ctx.strokeText(t,a,y); ctx.fillStyle='#fff6e2'; ctx.fillText(t,a,y); }); } }
+  coments.forEach((c,i)=>{ const [a,b]=tela(c.x+.5,c.y+.5); ctx.fillStyle='#f0b45c'; ctx.strokeStyle='#17120f'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(a,b,13,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle='#24170a'; ctx.font='600 14px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(i+1,a,b+.5); });
+}
+function linhas(t,w){ const L=[]; for(const p of t.split(' ')){ if(ctx.measureText(p).width>w) return null; const u=L.at(-1); if(u&&ctx.measureText(u+' '+p).width<=w) L[L.length-1]=u+' '+p; else L.push(p); } return L; }
+
+// ---------- navegação ----------
+const livre=()=>celular()?[0,60,LX,LY-60-120]:[0,60,LX-348,LY-60];
+const zmin=()=>{ const [,,w,h]=livre(); return C?Math.min(w/C.W,h/C.H)*.8:1; };
+function prende(){ vista.z=Math.max(zmin(),Math.min(48,vista.z)); const [a,b,w,h]=livre(),z=vista.z; vista.x=Math.max(-(a+w/2)/z,Math.min(C.W-(a+w/2)/z,vista.x)); vista.y=Math.max(-(b+h/2)/z,Math.min(C.H-(b+h/2)/z,vista.y)); }
+function enquadra(x0,y0,x1,y1,zmax=48){ const [a,b,w,h]=livre(),z=Math.min(zmax,w/(x1-x0),h/(y1-y0))*.96; vista={z,x:(x0+x1)/2-(a+w/2)/z,y:(y0+y1)/2-(b+h/2)/z}; prende(); pinta(); }
+const toda=()=>C&&enquadra(0,0,C.W,C.H);
+function zoom(f,px,py){ if(!C) return; const z=vista.z,n=Math.max(zmin(),Math.min(48,z*f)); vista.x+=px/z-px/n; vista.y+=py/z-py/n; vista.z=n; prende(); pinta(); }
+const meio=f=>{ const [a,b,w,h]=livre(); zoom(f,a+w/2,b+h/2); };
+function mede(){ const primeira=!LX; LX=innerWidth; LY=innerHeight; DPR=Math.min(3,devicePixelRatio||1); cv.width=LX*DPR; cv.height=LY*DPR; if(C&&!primeira){ prende(); } pinta(); }
+const dedos=new Map(); let andou=0;
+cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); if(!dedos.size) andou=0; dedos.set(e.pointerId,[e.clientX,e.clientY]); if(dedos.size>1) andou=99; cv.classList.add('puxa'); });
+cv.addEventListener('pointermove',e=>{ const v=dedos.get(e.pointerId); if(!v||!C) return; const n=[e.clientX,e.clientY];
+  if(dedos.size===1){ vista.x-=(n[0]-v[0])/vista.z; vista.y-=(n[1]-v[1])/vista.z; andou+=Math.hypot(n[0]-v[0],n[1]-v[1]); dedos.set(e.pointerId,n); }
+  else { const o=[...dedos].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(v[0]-o[0],v[1]-o[1]),d1=Math.hypot(n[0]-o[0],n[1]-o[1]); vista.x-=(n[0]-v[0])/2/vista.z; vista.y-=(n[1]-v[1])/2/vista.z; dedos.set(e.pointerId,n); if(d0>5) zoom(d1/d0,(n[0]+o[0])/2,(n[1]+o[1])/2); }
+  prende(); pinta(); });
+const solta=e=>{ if(!dedos.delete(e.pointerId)) return; if(!dedos.size) cv.classList.remove('puxa'); if(e.type==='pointerup'&&andou<7&&!dedos.size) toca(e.clientX,e.clientY); };
+cv.addEventListener('pointerup',solta); cv.addEventListener('pointercancel',solta);
+cv.addEventListener('wheel',e=>{ e.preventDefault(); zoom(Math.exp(-e.deltaY*(e.deltaMode?.05:.0016)),e.clientX,e.clientY); },{passive:false});
+cv.addEventListener('keydown',e=>{ const p=60/vista.z,m={ArrowLeft:[-p,0],ArrowRight:[p,0],ArrowUp:[0,-p],ArrowDown:[0,p]}[e.key]; if(m&&C){ vista.x+=m[0]; vista.y+=m[1]; prende(); pinta(); e.preventDefault(); } else if(e.key==='+'||e.key==='=') meio(1.4); else if(e.key==='-') meio(1/1.4); else if(e.key==='0') toda(); else if(e.key==='Escape') mostra(-1); });
+$('mais').onclick=()=>meio(1.5); $('menos').onclick=()=>meio(1/1.5); $('toda').onclick=toda; addEventListener('resize',mede);
+
+// ---------- ficha do prédio ----------
+const onde=(x,y)=>{ const a=x-C.trono[0],b=y-C.trono[1],r=[]; if(a) r.push(`${Math.abs(a)} a ${a<0?'oeste':'leste'}`); if(b) r.push(`${Math.abs(b)} ao ${b<0?'norte':'sul'}`); return r.length?r.join(' e ')+' do trono':'no trono'; };
+const centro=P=>[P.x0+P.x1>>1,P.y0+P.y1>>1];
+function toca(px,py){ if(!C) return; const x=Math.floor(vista.x+px/vista.z),y=Math.floor(vista.y+py/vista.z); if(x<0||y<0||x>=C.W||y>=C.H) return mostra(-1); let i=C.dono[y*C.W+x]; if(i>=0&&desligados.has(C.pecas[i].g)) i=-1;
+  if(i<0&&vista.z<8) for(let r=1;r<=2&&i<0;r++) for(let a=-r;a<=r&&i<0;a++) for(let b=-r;b<=r&&i<0;b++){ const k=C.dono[(y+b)*C.W+x+a]; if(k>=0&&x+a>=0&&x+a<C.W&&C.pecas[k].g!=='enfeites'&&!desligados.has(C.pecas[k].g)) i=k; }
+  mostra(i,[x,y]); }
+function mostra(i,q){ escolhido=i; const f=$('ficha'); f.hidden=i<0; f.replaceChildren(); if(i>=0){ const P=C.pecas[i],w=P.x1-P.x0+1,h=P.y1-P.y0+1,p=t=>f.append(el('p',{textContent:t})),[x,y]=centro(P);
+    f.append(el('button',{className:'x',textContent:'×',ariaLabel:'Fechar',onclick:()=>mostra(-1)}),el('h2',{textContent:P.n}));
+    p(P.coberto?`${w} por ${h} com a parede, piso de ${P.fx1-P.fx0+1} por ${P.fy1-P.fy0+1}`:`${w} por ${h}, aberto`); p(`Fica ${onde(x,y)}`);
+    if(P.moradores) p(`${P.moradores[0]} moradores no começo, ${P.moradores[2]} com as duas melhorias`); if(P.coberto) p(`${P.portas.length===1?'1 porta':P.portas.length+' portas'}, paredes de ${material(P.estrutura)}`);
+    if(P.info.a) p(`Alcance de ${P.info.a} passos`); if(P.info.b) p('Faz barulho');
+    f.append(el('button',{className:'forte',textContent:'Comentar',onclick:e=>{ const t=el('textarea',{rows:3,ariaLabel:'Comentário sobre '+P.n,placeholder:'O que mudar aqui'}),b=el('button',{className:'forte',textContent:'Guardar comentário',onclick:()=>{ if(!t.value.trim()) return t.focus(); coments.push({x,y,n:P.n,t:t.value.trim()}); guarda(); mostra(-1); rotulo(); }}); e.target.replaceWith(t,b); t.focus(); }})); }
+  if(i>=0&&celular()){ const P=C.pecas[i],baixo=(P.y1+2-vista.y)*vista.z,teto=f.getBoundingClientRect().top; if(baixo>teto){ vista.y+=(baixo-teto)/vista.z; prende(); } }
+  pinta(); }
+const material=e=>({WOOD:'madeira',_WOOD:'madeira',STONE:'pedra',_STONE:'pedra',_MUD:'barro',MUD:'barro',_:'material não informado'})[e]??e.toLowerCase();
+
+// ---------- painel ----------
+function painel(){
+  const casas=C.pecas.filter(P=>P.sala==='_HOME'),soma=i=>casas.reduce((a,P)=>a+(P.moradores?P.moradores[i]:0),0),cob=C.pecas.filter(P=>P.coberto),mats={}; for(const P of cob) mats[material(P.estrutura)]=(mats[material(P.estrutura)]||0)+1;
+  $('titulo').textContent=atual.nome; $('sobre').textContent=[atual.resumo,atual.autor&&`Feita por ${atual.autor}${atual.data?' em '+atual.data.split('-').reverse().join('/'):''}.`,`Código ${atual.codigo}.`].filter(Boolean).join(' ');
+  const N=[['Moradores',casas.length?`${num(soma(0))} no começo, até ${num(soma(2))}`:'nenhuma casa'],['Casas',num(casas.length)],['Prédios cobertos',num(cob.length)],['Paredes',Object.entries(mats).map(([k,v])=>`${num(v)} de ${k}`).join(', ')||'nenhuma'],['Terreno',`${C.W-8} por ${C.H-8}`]];
+  $('numeros').replaceChildren(...N.flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
+  const falhas=testes.filter(t=>!t.ok&&!t.aviso).length,av=testes.filter(t=>!t.ok&&t.aviso).length; $('resumo-curto').textContent=`${num(soma(0))} moradores, ${falhas?falhas+(falhas>1?' problemas':' problema'):av?av+(av>1?' avisos':' aviso'):'tudo certo'}`;
+  $('testes').replaceChildren(...[...testes].sort((a,b)=>(a.ok-b.ok)||(!!a.aviso-!!b.aviso)).map(t=>{ const c=t.ok?'bom':t.aviso?'aviso':'ruim',i=el('span',{className:c}); i.innerHTML=`<svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="${t.ok?'Certo':t.aviso?'Aviso':'Problema'}"><path d="${t.ok?'M2 8.5l4 4 8-9':t.aviso?'M8 2v8M8 12.5v2':'M3 3l10 10M13 3L3 13'}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>`;
+    return el('li',{},i,t.ok||!t.onde.length?el('span',{textContent:t.t}):el('button',{textContent:t.t,className:c,onclick:()=>{ const liga=marcas!==t.onde; marcas=liga?t.onde:[]; if(liga){ fecha(); const X=t.onde.map(q=>q[0]),Y=t.onde.map(q=>q[1]); enquadra(Math.min(...X)-6,Math.min(...Y)-6,Math.max(...X)+7,Math.max(...Y)+7,14); } pinta(); }})); }));
+  $('servico').replaceChildren(el('option',{value:'',textContent:'Escolha um serviço'}),...[...serv].sort((a,b)=>a.n.localeCompare(b.n)).map(s=>el('option',{value:s.n,textContent:s.n}))); $('nota-servico').textContent='';
+  const conta={}; for(const P of C.pecas) conta[P.g]=(conta[P.g]||0)+1;
+  $('camadas').replaceChildren(...Object.entries(GRUPOS).filter(([g])=>g==='ruas'?C.faixas.length:conta[g]).map(([g,[n,c]])=>{ const i=el('i'); i.style.background=c; return el('li',{},el('label',{},el('input',{type:'checkbox',checked:!desligados.has(g),onchange:e=>{ e.target.checked?desligados.delete(g):desligados.add(g); pinta(); }}),i,n,el('b',{textContent:g==='ruas'?'':num(conta[g])}))); }));
+  const nomes=new Map(); for(const P of C.pecas) if(!['enfeites','agua'].includes(P.g)) nomes.set(P.n,(nomes.get(P.n)||0)+1);
+  $('predios').replaceChildren(...[...nomes].sort((a,b)=>a[0].localeCompare(b[0])).map(([n,q])=>el('li',{},el('button',{ariaPressed:'false',onclick:()=>{ realce=realce===n?null:n; if(realce){ fecha(); const L=C.pecas.filter(P=>P.n===n); enquadra(Math.min(...L.map(P=>P.x0))-8,Math.min(...L.map(P=>P.y0))-8,Math.max(...L.map(P=>P.x1))+9,Math.max(...L.map(P=>P.y1))+9,12); } pinta(); }},el('span',{textContent:n}),el('span',{textContent:num(q)})))));
+}
+function abre(v){ $('painel').classList.toggle('aberto',v); $('puxador').setAttribute('aria-expanded',v); } const fecha=()=>celular()&&abre(false);
+$('puxador').onclick=()=>abre(!$('painel').classList.contains('aberto'));
+for(const i of ['nomes','luz']) $(i).onchange=pinta; document.querySelectorAll('[name=modo]').forEach(r=>r.onchange=pinta);
+$('servico').onchange=()=>{ const s=serv.find(s=>s.n===$('servico').value); $('nota-servico').textContent=s&&s.dist.length?`A casa mais distante anda ${s.pior===Infinity?'sem achar caminho':s.pior+' passos'} e o alcance é ${s.alcance}. Verde está perto, amarelo está no limite e vermelho ficou de fora.`:''; if(s) fecha(); pinta(); };
+
+// ---------- cidades ----------
+const chave=()=>'syx-comentarios-'+atual.codigo; const guarda=()=>{ try{ localStorage.setItem(chave(),JSON.stringify(coments)); }catch{} };
+const rotulo=()=>{ $('mudar').textContent=coments.length?`Pedir mudança, ${coments.length}`:'Pedir mudança'; };
+async function carrega(c){
+  const vez=++pedido; $('resumo-curto').textContent='Carregando'; 
+  try{
+    const partes=[]; for(const p of c.partes){ let t=p.texto; if(!t){ const r=await fetch('cidades/'+p.arquivo,{cache:'no-cache'}); if(!r.ok) throw Error('Não achei o texto desta cidade no site.'); t=await r.text(); } for(const q of await leTextos(t)) partes.push({...q,dx:p.dx||0,dy:p.dy||0}); }
+    const N=monta(partes,D),S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
+    C=N; serv=S; testes=T; C.tochas=tochas(C,D); C.faixas=[]; for(let y=0;y<C.H;y++) for(let x=0;x<C.W;){ const t=C.rua[y*C.W+x]; if(!t){ x++; continue; } let n=1; while(x+n<C.W&&C.rua[y*C.W+x+n]===t) n++; C.faixas.push([x,y,n,t]); x+=n; }
+    atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?'no trono':[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
+    $('geral').value=''; painel(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
+  }catch(e){ if(vez!==pedido) return true; if(c.local) throw e; $('resumo-curto').textContent='Não abriu'; $('titulo').textContent='Esta cidade não abriu'; $('sobre').textContent=e.message; return false; }
+}
+function opcoes(){ const s=$('cidade'); s.replaceChildren(...lista.map(c=>el('option',{value:c.id,textContent:c.nome}))); if(atual) s.value=atual.id; }
+$('cidade').onchange=e=>{ location.hash=e.target.value; };
+addEventListener('hashchange',()=>{ const c=lista.find(c=>c.id===decodeURIComponent(location.hash.slice(1))); if(c&&c.id!==atual?.id){ $('cidade').value=c.id; carrega(c).catch(()=>{}); } });
+$('abrir').onclick=()=>{ $('erro-abrir').textContent=''; $('d-abrir').showModal(); };
+$('arquivos').onchange=async e=>{ const f=[...e.target.files]; if(!f.length) return; $('cola').value=(await Promise.all(f.map(a=>a.text()))).join('\n'); if(!$('nome-novo').value) $('nome-novo').value=f[0].name.replace(/\.txt$/i,'').slice(0,60); e.target.value=''; };
+$('ver').onclick=async()=>{ const t=$('cola').value.trim(); $('erro-abrir').textContent=''; if(!t){ $('erro-abrir').textContent='Cole o texto primeiro.'; return; } $('ver').disabled=true;
+  const c={id:'local',local:true,nome:$('nome-novo').value.trim()||'Cidade colada',autor:'',resumo:'Aberta só neste aparelho.',partes:[{texto:t}]};
+  try{ await carrega(c); lista=[c,...lista.filter(x=>x.id!=='local')]; opcoes(); $('cidade').value='local'; history.replaceState(null,'','#local'); try{ localStorage.setItem('syx-local',JSON.stringify(c)); }catch{} $('cola').value=$('nome-novo').value=''; $('d-abrir').close(); }catch(e){ $('erro-abrir').textContent=e.message; } $('ver').disabled=false; };
+
+// ---------- aprovar ou pedir mudança ----------
+function mensagem(titulo,t,jogo){ $('t-mensagem').textContent=titulo; $('mensagem').value=t; $('copiado').textContent=''; $('jogo').hidden=!jogo; $('jogo').replaceChildren(...(jogo?atual.textos:[]).map((x,i)=>el('button',{type:'button',className:'solto',textContent:atual.textos.length===1?'Copiar o texto para colar no jogo':`Copiar o texto ${i+1} do jogo, mira ${atual.miras[i]}`,onclick:()=>copia(x,'Texto do jogo copiado. No mod, aperte AREA e clique no livro.')}))); $('d-mensagem').showModal(); }
+const situacao=()=>{ const f=testes.filter(t=>!t.ok&&!t.aviso); return f.length?`O site apontou estes problemas:\n${f.map(t=>'- '+t.t).join('\n')}`:'O site não apontou nenhum problema.'; };
+$('aprovar').onclick=()=>mensagem('Cidade aprovada',`Aprovo a cidade "${atual.nome}", código ${atual.codigo}. Pode seguir.\n${situacao()}`,true);
+$('mudar').onclick=()=>{ $('erro-mudar').textContent=''; const L=()=>$('comentarios').replaceChildren(...coments.map((c,i)=>el('li',{},el('span',{textContent:`${i+1}. ${c.n}, ${onde(c.x,c.y)}. ${c.t}`}),el('button',{type:'button',textContent:'Apagar',onclick:()=>{ coments.splice(i,1); guarda(); rotulo(); L(); pinta(); }})))); L(); $('d-mudar').showModal(); };
+$('montar').onclick=()=>{ const g=$('geral').value.trim(); if(!g&&!coments.length){ $('erro-mudar').textContent='Escreva um pedido ou comente um prédio no mapa.'; return; } $('d-mudar').close();
+  mensagem('Pedido de mudança',[`Não aprovo ainda a cidade "${atual.nome}", código ${atual.codigo}. Quero estas mudanças:`,...(g?[g]:[]),...coments.map((c,i)=>`${i+1}. ${c.n}, ${onde(c.x,c.y)}: ${c.t}`),situacao(),'Refaça e me mostre a cidade nova no site antes de seguir.'].join('\n')); };
+async function copia(t,ok){ try{ await navigator.clipboard.writeText(t); $('copiado').textContent=ok; }catch{ $('mensagem').value=t; $('mensagem').focus(); $('mensagem').select(); $('copiado').textContent='O navegador não deixou copiar. O texto está selecionado acima, copie por ele.'; } }
+$('copiar').onclick=()=>copia($('mensagem').value,'Mensagem copiada.');
+
+$('aprovar').disabled=$('mudar').disabled=true; mede(); document.fonts?.load('600 13px Inter').then(pinta);
+try{
+  [D,lista]=await Promise.all(['dados.json','cidades/lista.json'].map(async u=>{ const r=await fetch(u,{cache:'no-cache'}); if(!r.ok) throw Error(); return r.json(); }));
+  $('versao').textContent=D.versao; try{ const l=JSON.parse(localStorage.getItem('syx-local')); if(l) lista.unshift(l); }catch{}
+  const c=lista.find(c=>c.id===decodeURIComponent(location.hash.slice(1)))||lista.find(c=>!c.local); opcoes(); if(c){ $('cidade').value=c.id; await carrega(c); } else $('sobre').textContent='Ainda não há cidade publicada.';
+}catch{ $('resumo-curto').textContent='O site não carregou'; $('titulo').textContent='O site não carregou'; $('sobre').textContent='Confira a internet e abra de novo.'; }
