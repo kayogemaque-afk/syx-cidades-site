@@ -88,17 +88,19 @@ function mostra(i,q){ escolhido=i; const f=$('ficha'); f.hidden=i<0; f.replaceCh
     f.append(el('button',{className:'x',textContent:'×',ariaLabel:'Fechar',onclick:()=>mostra(-1)}),el('h2',{textContent:P.n}));
     p(P.coberto?`${w} por ${h} com a parede, piso de ${P.fx1-P.fx0+1} por ${P.fy1-P.fy0+1}`:`${w} por ${h}, aberto`); p(`Fica ${onde(x,y)}`);
     if(P.moradores) p(`${P.moradores[0]} moradores no começo, ${P.moradores[2]} com as duas melhorias`); if(P.coberto) p(`${P.portas.length===1?'1 porta':P.portas.length+' portas'}, paredes de ${material(P.estrutura)}`);
+    const nv=nivel1(P); if(nv) p(nv); if(P.info.desconhecido) p(`Este prédio não existe na versão ${D.versao} do jogo`);
     if(P.info.a) p(`Alcance de ${P.info.a} passos`); if(P.info.b) p('Faz barulho');
     f.append(el('button',{className:'forte',textContent:'Comentar',onclick:e=>{ const t=el('textarea',{rows:3,ariaLabel:'Comentário sobre '+P.n,placeholder:'O que mudar aqui'}),b=el('button',{className:'forte',textContent:'Guardar comentário',onclick:()=>{ if(!t.value.trim()) return t.focus(); coments.push({x,y,n:P.n,t:t.value.trim()}); guarda(); mostra(-1); rotulo(); }}); e.target.replaceWith(t,b); t.focus(); }})); }
   if(i>=0&&celular()){ const P=C.pecas[i],baixo=(P.y1+2-vista.y)*vista.z,teto=f.getBoundingClientRect().top; if(baixo>teto){ vista.y+=(baixo-teto)/vista.z; prende(); } }
   pinta(); }
+const nivel1=P=>P.conta?`No nível 1, ${num(P.conta)} ${P.info.u}${P.sala==='_STOCKPILE'?'. Cada caixa guarda um tipo de produto':''}`:P.sala.startsWith('PASTURE')?`${num(Math.max(0,(P.x1-P.x0-1)*(P.y1-P.y0-1)))} quadrados que produzem, sem contar a beira da cerca`:P.sala.startsWith('FARM')?`${num(P.pisos)} quadrados de plantio`:'';
 const material=e=>({WOOD:'madeira',_WOOD:'madeira',STONE:'pedra',_STONE:'pedra',_MUD:'barro',MUD:'barro',_:'material não informado'})[e]??e.toLowerCase();
 
 // ---------- painel ----------
 function painel(){
   const casas=C.pecas.filter(P=>P.sala==='_HOME'),soma=i=>casas.reduce((a,P)=>a+(P.moradores?P.moradores[i]:0),0),cob=C.pecas.filter(P=>P.coberto),mats={}; for(const P of cob) mats[material(P.estrutura)]=(mats[material(P.estrutura)]||0)+1;
   $('titulo').textContent=atual.nome; $('sobre').textContent=[atual.resumo,atual.autor&&`Feita por ${atual.autor}${atual.data?' em '+atual.data.split('-').reverse().join('/'):''}.`,`Código ${atual.codigo}.`].filter(Boolean).join(' ');
-  const N=[['Moradores',casas.length?`${num(soma(0))} no começo, até ${num(soma(2))}`:'nenhuma casa'],['Casas',num(casas.length)],['Prédios cobertos',num(cob.length)],['Paredes',Object.entries(mats).map(([k,v])=>`${num(v)} de ${k}`).join(', ')||'nenhuma'],['Terreno',`${C.W-8} por ${C.H-8}`]];
+  const N=[['Moradores',casas.length?`${num(soma(0))} no começo, até ${num(soma(2))}`:'nenhuma casa'],['Casas',num(casas.length)],['Prédios cobertos',num(cob.length)],['Paredes',Object.entries(mats).map(([k,v])=>`${num(v)} de ${k}`).join(', ')||'nenhuma'],['No nível 1',somas()],['Terreno',`${C.W-8} por ${C.H-8}`]];
   $('numeros').replaceChildren(...N.flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
   const falhas=testes.filter(t=>!t.ok&&!t.aviso).length,av=testes.filter(t=>!t.ok&&t.aviso).length; $('resumo-curto').textContent=`${num(soma(0))} moradores, ${falhas?falhas+(falhas>1?' problemas':' problema'):av?av+(av>1?' avisos':' aviso'):'tudo certo'}`;
   $('testes').replaceChildren(...[...testes].sort((a,b)=>(a.ok-b.ok)||(!!a.aviso-!!b.aviso)).map(t=>{ const c=t.ok?'bom':t.aviso?'aviso':'ruim',i=el('span',{className:c}); i.innerHTML=`<svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="${t.ok?'Certo':t.aviso?'Aviso':'Problema'}"><path d="${t.ok?'M2 8.5l4 4 8-9':t.aviso?'M8 2v8M8 12.5v2':'M3 3l10 10M13 3L3 13'}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>`;
@@ -109,6 +111,7 @@ function painel(){
   const nomes=new Map(); for(const P of C.pecas) if(!['enfeites','agua'].includes(P.g)) nomes.set(P.n,(nomes.get(P.n)||0)+1);
   $('predios').replaceChildren(...[...nomes].sort((a,b)=>a[0].localeCompare(b[0])).map(([n,q])=>el('li',{},el('button',{ariaPressed:'false',onclick:()=>{ realce=realce===n?null:n; if(realce){ fecha(); const L=C.pecas.filter(P=>P.n===n); enquadra(Math.min(...L.map(P=>P.x0))-8,Math.min(...L.map(P=>P.y0))-8,Math.max(...L.map(P=>P.x1))+9,Math.max(...L.map(P=>P.y1))+9,12); } pinta(); }},el('span',{textContent:n}),el('span',{textContent:num(q)})))));
 }
+function somas(){ const s=new Map(); for(const P of C.pecas) if(P.conta) s.set(P.info.u,(s.get(P.info.u)||0)+P.conta); return [...s].map(([u,n])=>`${num(n)} ${u}`).join(', ')||'sem contagem'; }
 function abre(v){ $('painel').classList.toggle('aberto',v); $('puxador').setAttribute('aria-expanded',v); } const fecha=()=>celular()&&abre(false);
 $('puxador').onclick=()=>abre(!$('painel').classList.contains('aberto'));
 for(const i of ['nomes','luz']) $(i).onchange=pinta; document.querySelectorAll('[name=modo]').forEach(r=>r.onchange=pinta);
@@ -137,9 +140,10 @@ $('ver').onclick=async()=>{ const t=$('cola').value.trim(); $('erro-abrir').text
   try{ await carrega(c); lista=[c,...lista.filter(x=>x.id!=='local')]; opcoes(); $('cidade').value='local'; history.replaceState(null,'','#local'); try{ localStorage.setItem('syx-local',JSON.stringify(c)); }catch{} $('cola').value=$('nome-novo').value=''; $('d-abrir').close(); }catch(e){ $('erro-abrir').textContent=e.message; } $('ver').disabled=false; };
 
 // ---------- aprovar ou pedir mudança ----------
-function mensagem(titulo,t,jogo){ $('t-mensagem').textContent=titulo; $('mensagem').value=t; $('copiado').textContent=''; $('jogo').hidden=!jogo; $('jogo').replaceChildren(...(jogo?atual.textos:[]).map((x,i)=>el('button',{type:'button',className:'solto',textContent:atual.textos.length===1?'Copiar o texto para colar no jogo':`Copiar o texto ${i+1} do jogo, mira ${atual.miras[i]}`,onclick:()=>copia(x,'Texto do jogo copiado. No mod, aperte AREA e clique no livro.')}))); $('d-mensagem').showModal(); }
+function mensagem(titulo,t,jogo){ $('t-mensagem').textContent=titulo; $('mensagem').value=t; $('copiado').textContent=''; $('jogo').hidden=$('com-guia').hidden=!jogo; $('jogo').replaceChildren(...(jogo?atual.textos:[]).map((x,i)=>el('button',{type:'button',className:'solto',textContent:atual.textos.length===1?'Copiar o texto para colar no jogo':`Copiar o texto ${i+1} do jogo, mira ${atual.miras[i]}`,onclick:()=>copia(x,'Texto do jogo copiado. No mod, aperte AREA e clique no livro.')}))); $('d-mensagem').showModal(); }
 const situacao=()=>{ const f=testes.filter(t=>!t.ok&&!t.aviso); return f.length?`O site apontou estes problemas:\n${f.map(t=>'- '+t.t).join('\n')}`:'O site não apontou nenhum problema.'; };
-$('aprovar').onclick=()=>mensagem('Cidade aprovada',`Aprovo a cidade "${atual.nome}", código ${atual.codigo}. Pode seguir.\n${situacao()}`,true);
+const aprovo=()=>`Aprovo a cidade "${atual.nome}", código ${atual.codigo}. Pode seguir.\n${$('guia').checked?'Gere também o guia em PDF.':'Não gere o guia em PDF. O site basta.'}\n${situacao()}`;
+$('aprovar').onclick=()=>{ $('guia').checked=false; mensagem('Cidade aprovada',aprovo(),true); }; $('guia').onchange=()=>{ $('mensagem').value=aprovo(); $('copiado').textContent=''; };
 $('mudar').onclick=()=>{ $('erro-mudar').textContent=''; const L=()=>$('comentarios').replaceChildren(...coments.map((c,i)=>el('li',{},el('span',{textContent:`${i+1}. ${c.n}, ${onde(c.x,c.y)}. ${c.t}`}),el('button',{type:'button',textContent:'Apagar',onclick:()=>{ coments.splice(i,1); guarda(); rotulo(); L(); pinta(); }})))); L(); $('d-mudar').showModal(); };
 $('montar').onclick=()=>{ const g=$('geral').value.trim(); if(!g&&!coments.length){ $('erro-mudar').textContent='Escreva um pedido ou comente um prédio no mapa.'; return; } $('d-mudar').close();
   mensagem('Pedido de mudança',[`Não aprovo ainda a cidade "${atual.nome}", código ${atual.codigo}. Quero estas mudanças:`,...(g?[g]:[]),...coments.map((c,i)=>`${i+1}. ${c.n}, ${onde(c.x,c.y)}: ${c.t}`),situacao(),'Refaça e me mostre a cidade nova no site antes de seguir.'].join('\n')); };
