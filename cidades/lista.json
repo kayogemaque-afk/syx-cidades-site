@@ -1,5 +1,19 @@
 [
  {
+  "id": "dois-bairros-0-18",
+  "nome": "Dois bairros completa, versão 0.18.0",
+  "autor": "Claude",
+  "data": "2026-12-27",
+  "resumo": "Os dois bairros com comida, serviços e trabalho calculados pelas taxas do jogo.",
+  "partes": [
+   {
+    "arquivo": "dois-bairros-0-18-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
   "id": "dois-bairros-0-17",
   "nome": "Dois bairros completa, versão 0.17.1",
   "autor": "Claude",
