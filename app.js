@@ -42,7 +42,9 @@ function desenha(){
   if(z>9){ ctx.fillStyle='#00000012'; for(let x=Math.max(0,a0|0);x<Math.min(C.W,a1);x++) ctx.fillRect(x,Math.max(0,b0),.04,Math.min(C.H,b1)-Math.max(0,b0)); for(let y=Math.max(0,b0|0);y<Math.min(C.H,b1);y++) ctx.fillRect(Math.max(0,a0),y,Math.min(C.W,a1)-Math.max(0,a0),.04); }
   const dentro=document.querySelector('[name=modo]:checked').value==='dentro',vis=C.pecas.filter(P=>!desligados.has(P.g)&&P.x1>=a0&&P.x0<=a1&&P.y1>=b0&&P.y0<=b1);
   for(const P of vis) if(P.g!=='enfeites') peca(P,z,dentro); for(const P of vis) if(P.g==='enfeites') peca(P,z,dentro);
-  const [tx,ty]=C.trono; ctx.fillStyle='#b3302c'; ctx.strokeStyle='#ffe3a1'; ctx.lineWidth=.4; if(C.dono[ty*C.W+tx]<0||C.pecas[C.dono[ty*C.W+tx]].sala==='_THRONE'){ ctx.fillRect(tx-2,ty-1,5,3); ctx.strokeRect(tx-2,ty-1,5,3); }
+  const lugares=(atual?.reservas||[]).map(([x,y,w,h,n])=>[C.trono[0]+x,C.trono[1]+y,w,h,n]); // lugares livres para prédios
+  for(const [x,y,w,h] of lugares){ ctx.fillStyle='#f0b45c26'; ctx.fillRect(x,y,w,h); ctx.strokeStyle='#f0d9a8'; ctx.lineWidth=.25; ctx.setLineDash([1,.7]); ctx.strokeRect(x+.15,y+.15,w-.3,h-.3); ctx.setLineDash([]); }
+  const [tx,ty]=C.trono; ctx.fillStyle='#b3302c'; ctx.strokeStyle='#ffe3a1'; ctx.lineWidth=.4; if(atual?.trono!==false&&(C.dono[ty*C.W+tx]<0||C.pecas[C.dono[ty*C.W+tx]].sala==='_THRONE')){ ctx.fillRect(tx-2,ty-1,5,3); ctx.strokeRect(tx-2,ty-1,5,3); }
   if($('luz').checked){ // escurece tudo e abre um círculo em cada tocha
     const L=desenha.luz??=document.createElement('canvas'); L.width=cv.width; L.height=cv.height; const l=L.getContext('2d'); l.fillStyle='#0b0a1cb8'; l.fillRect(0,0,L.width,L.height); l.globalCompositeOperation='destination-out'; l.setTransform(DPR*z,0,0,DPR*z,-X*z*DPR,-Y*z*DPR); l.beginPath(); for(const [x,y,r] of C.tochas){ l.moveTo(x+r,y); l.arc(x,y,r,0,7); } l.fill(); ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(L,0,0); T();
   }
@@ -53,6 +55,8 @@ function desenha(){
   for(const [x,y] of marcas){ const [a,b]=tela(x+.5,y+.5); if(a<-9||b<-9||a>LX+9||b>LY+9) continue; ctx.fillStyle='#ff3b24'; ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(a,b,Math.max(4,z*.45),0,7); ctx.fill(); ctx.stroke(); }
   if($('nomes').checked){ ctx.font='600 13px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
     for(const P of vis){ if(P.g==='casas'||P.g==='enfeites'||P.g==='agua') continue; const w=(P.x1-P.x0+1)*z,h=(P.y1-P.y0+1)*z,L=linhas(P.n,w-6); if(!L||h<L.length*15+4) continue; const [a,b]=tela((P.x0+P.x1+1)/2,(P.y0+P.y1+1)/2); L.forEach((t,i)=>{ const y=b+(i-(L.length-1)/2)*15; ctx.strokeStyle='#17120fe0'; ctx.lineWidth=4; ctx.strokeText(t,a,y); ctx.fillStyle='#fff6e2'; ctx.fillText(t,a,y); }); } }
+  if($('nomes').checked){ ctx.font='600 13px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
+    for(const [x,y,w,h,n] of lugares){ const L=[...(linhas(n,w*z-6)||[]),`${w} por ${h}`]; if(L.length<2||h*z<L.length*15+4||ctx.measureText(L.at(-1)).width>w*z-4) continue; const [a,b]=tela(x+w/2,y+h/2); L.forEach((t,i)=>{ const v=b+(i-(L.length-1)/2)*15; ctx.strokeStyle='#17120fe0'; ctx.lineWidth=4; ctx.strokeText(t,a,v); ctx.fillStyle='#fff6e2'; ctx.fillText(t,a,v); }); } }
   coments.forEach((c,i)=>{ const [a,b]=tela(c.x+.5,c.y+.5); ctx.fillStyle='#f0b45c'; ctx.strokeStyle='#17120f'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(a,b,13,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle='#24170a'; ctx.font='600 14px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(i+1,a,b+.5); });
   reguas();
 }
@@ -125,7 +129,7 @@ cv.addEventListener('keydown',e=>{ const p=60/vista.z,m={ArrowLeft:[-p,0],ArrowR
 $('mais').onclick=()=>meio(1.5); $('menos').onclick=()=>meio(1/1.5); $('toda').onclick=toda; addEventListener('resize',mede);
 
 // ---------- ficha do prédio ----------
-const onde=(x,y)=>{ const a=x-C.trono[0],b=y-C.trono[1],r=[]; if(a) r.push(`${Math.abs(a)} a ${a<0?'oeste':'leste'}`); if(b) r.push(`${Math.abs(b)} ao ${b<0?'norte':'sul'}`); return r.length?r.join(' e ')+' do trono':'no trono'; };
+const onde=(x,y)=>{ const a=x-C.trono[0],b=y-C.trono[1],r=[]; if(a) r.push(`${Math.abs(a)} a ${a<0?'oeste':'leste'}`); if(b) r.push(`${Math.abs(b)} ao ${b<0?'norte':'sul'}`); return r.length?r.join(' e ')+(atual?.trono===false?' do meio do lote':' do trono'):atual?.trono===false?'no meio do lote':'no trono'; };
 const centro=P=>[P.x0+P.x1>>1,P.y0+P.y1>>1];
 function toca(px,py){ if(!C) return; const x=Math.floor(vista.x+px/vista.z),y=Math.floor(vista.y+py/vista.z); if(x<0||y<0||x>=C.W||y>=C.H) return mostra(-1); let i=C.dono[y*C.W+x]; if(i>=0&&desligados.has(C.pecas[i].g)) i=-1;
   if(i<0&&vista.z<8) for(let r=1;r<=2&&i<0;r++) for(let a=-r;a<=r&&i<0;a++) for(let b=-r;b<=r&&i<0;b++){ const k=C.dono[(y+b)*C.W+x+a]; if(k>=0&&x+a>=0&&x+a<C.W&&C.pecas[k].g!=='enfeites'&&!desligados.has(C.pecas[k].g)) i=k; }
@@ -177,7 +181,7 @@ async function carrega(c){
     const partes=[]; for(const p of c.partes){ let t=p.texto; if(!t){ const r=await fetch('cidades/'+p.arquivo,{cache:'no-cache'}); if(!r.ok) throw Error('Não achei o texto desta cidade no site.'); t=await r.text(); } for(const q of await leTextos(t)) partes.push({...q,dx:p.dx||0,dy:p.dy||0}); }
     const N=monta(partes,D),S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
     C=N; serv=S; testes=T; C.tochas=tochas(C,D); C.faixas=[]; for(let y=0;y<C.H;y++) for(let x=0;x<C.W;){ const t=C.rua[y*C.W+x]; if(!t){ x++; continue; } let n=1; while(x+n<C.W&&C.rua[y*C.W+x+n]===t) n++; C.faixas.push([x,y,n,t]); x+=n; }
-    atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?'no trono':[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; ponto=ponto2=null; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
+    atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?(c.trono===false?'no meio do lote':'no trono'):[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; ponto=ponto2=null; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
     $('geral').value=''; painel(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
   }catch(e){ if(vez!==pedido) return true; if(c.local) throw e; $('resumo-curto').textContent='Não abriu'; $('titulo').textContent='Esta cidade não abriu'; $('sobre').textContent=e.message; return false; }
 }
