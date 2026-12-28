@@ -1,5 +1,19 @@
 [
  {
+  "id": "cidade-autossustentavel-em-grade",
+  "nome": "Cidade Autossustentável em Grade",
+  "autor": "Claude",
+  "data": "2026-12-28",
+  "resumo": "1.920 moradores no começo.",
+  "partes": [
+   {
+    "arquivo": "cidade-autossustentavel-em-grade-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
   "id": "cidade-autossustentavel-claude",
   "nome": "Cidade Autossustentável Claude",
   "autor": "Claude",
