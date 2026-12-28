@@ -1,5 +1,19 @@
 [
  {
+  "id": "jardim-circular-1440-claude",
+  "nome": "Jardim Circular 1440 do Claude",
+  "autor": "Claude",
+  "data": "2026-12-28",
+  "resumo": "Cidade redonda e simétrica para 1.440 moradores, com o trono no centro, 144 casas comunais, quatro armazéns grandes junto da praça, 32 postos de guarda espalhados e campos de algodão.",
+  "partes": [
+   {
+    "arquivo": "jardim-circular-1440-claude-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
   "id": "jardim-circular-1440",
   "nome": "Jardim Circular 1440",
   "autor": "Anti-Gravity",
