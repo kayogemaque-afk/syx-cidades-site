@@ -5,6 +5,7 @@ Mapa interativo para ver plantas de cidade de Songs of Syx antes de construir no
 - Escolha uma cidade publicada ou cole o texto de cidade inteira do mod Better Blueprints.
 - Meça pelas réguas, que contam os quadrados a partir do trono.
 - Veja telhados ou interior, luz das tochas e a caminhada das casas até cada serviço.
+- Veja quantas caixas marcar de cada produto em cada armazém, quando a cidade traz essa conta.
 - Aprove ou peça mudança. O site monta a mensagem, e você cola na conversa.
 
 `cidade.js` lê e confere o texto, `app.js` desenha, `dados.json` guarda nome, grupo e alcance dos prédios, e `cidades` guarda os textos publicados. Não há etapa de montagem. Para testar, rode `python3 -m http.server` nesta pasta.

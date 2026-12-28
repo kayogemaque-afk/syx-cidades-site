@@ -29,10 +29,13 @@
     <h1 id="titulo">Syx Cidades</h1><p id="sobre"></p><dl id="numeros"></dl>
     <h2>Conferência</h2><p class="nota">O site leu o texto que vai para o jogo. Toque num aviso para ver o lugar no mapa.</p><ul id="testes"></ul>
     <h2>Contas por dia</h2><p class="nota">No nível 1, com humanos, solo normal, campos regados e todas as vagas cheias. Casa longe do trabalho rende menos.</p><dl id="contas"></dl>
+    <section id="sec-estoque" hidden><h2>Estoque</h2><p class="nota" id="nota-estoque"></p><ol id="estoque"></ol>
+    <h3>Somando a cidade inteira</h3><ul id="soma-estoque"></ul></section>
     <h2>Como ver</h2>
     <div class="troca" role="radiogroup" aria-label="Modo do mapa"><label><input type="radio" name="modo" value="telhado" checked><span>Telhados</span></label><label><input type="radio" name="modo" value="dentro"><span>Por dentro</span></label></div>
     <label class="linha"><input type="checkbox" id="nomes" checked> Nomes dos prédios</label>
     <label class="linha"><input type="checkbox" id="reguas" checked> Réguas</label><p class="nota">Contam os quadrados a partir do trono, com N, S, L e O para o lado. De perto, cada quadrado mostra o seu número, e a letra do lado fica no canto.</p>
+    <label class="linha" id="linha-estoque" hidden><input type="checkbox" id="numeros-estoque" checked> Números do estoque</label>
     <label class="linha"><input type="checkbox" id="luz"> Luz das tochas</label>
     <label class="campo" for="servico">Caminhada das casas até</label><select id="servico"></select><p class="nota" id="nota-servico"></p>
     <h2>Camadas</h2><ul id="camadas"></ul>

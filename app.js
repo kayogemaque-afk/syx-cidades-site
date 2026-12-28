@@ -54,9 +54,12 @@ function desenha(){
   ctx.setTransform(DPR,0,0,DPR,0,0); const tela=(x,y)=>[(x-X)*z,(y-Y)*z];
   for(const [x,y] of marcas){ const [a,b]=tela(x+.5,y+.5); if(a<-9||b<-9||a>LX+9||b>LY+9) continue; ctx.fillStyle='#ff3b24'; ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(a,b,Math.max(4,z*.45),0,7); ctx.fill(); ctx.stroke(); }
   if($('nomes').checked){ ctx.font='600 13px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
-    for(const P of vis){ if(P.g==='casas'||P.g==='enfeites'||P.g==='agua') continue; const w=(P.x1-P.x0+1)*z,h=(P.y1-P.y0+1)*z,L=linhas(P.n,w-6); if(!L||h<L.length*15+4) continue; const [a,b]=tela((P.x0+P.x1+1)/2,(P.y0+P.y1+1)/2); L.forEach((t,i)=>{ const y=b+(i-(L.length-1)/2)*15; ctx.strokeStyle='#17120fe0'; ctx.lineWidth=4; ctx.strokeText(t,a,y); ctx.fillStyle='#fff6e2'; ctx.fillText(t,a,y); }); } }
+    const numerados=atual?.estoque&&$('numeros-estoque').checked?new Set(atual.estoque.lista.map(pecaDe)):new Set();
+    for(const P of vis){ if(numerados.has(P)||P.g==='casas'||P.g==='enfeites'||P.g==='agua') continue; const w=(P.x1-P.x0+1)*z,h=(P.y1-P.y0+1)*z,L=linhas(P.n,w-6); if(!L||h<L.length*15+4) continue; const [a,b]=tela((P.x0+P.x1+1)/2,(P.y0+P.y1+1)/2); L.forEach((t,i)=>{ const y=b+(i-(L.length-1)/2)*15; ctx.strokeStyle='#17120fe0'; ctx.lineWidth=4; ctx.strokeText(t,a,y); ctx.fillStyle='#fff6e2'; ctx.fillText(t,a,y); }); } }
   if($('nomes').checked){ ctx.font='600 13px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
     for(const [x,y,w,h,n] of lugares){ const L=[...(linhas(n,w*z-6)||[]),`${w} por ${h}`]; if(L.length<2||h*z<L.length*15+4||ctx.measureText(L.at(-1)).width>w*z-4) continue; const [a,b]=tela(x+w/2,y+h/2); L.forEach((t,i)=>{ const v=b+(i-(L.length-1)/2)*15; ctx.strokeStyle='#17120fe0'; ctx.lineWidth=4; ctx.strokeText(t,a,v); ctx.fillStyle='#fff6e2'; ctx.fillText(t,a,v); }); } }
+  if(atual?.estoque&&$('numeros-estoque').checked&&!desligados.has('depositos')) for(const e of atual.estoque.lista){ const P=pecaDe(e),[a,b]=P?tela((P.x0+P.x1+1)/2,(P.y0+P.y1+1)/2):[-99,-99],R=Math.max(7,Math.min(15,z*3.2)); if(a<-R||b<-R||a>LX+R||b>LY+R) continue;
+    ctx.fillStyle=TIPO[e.tipo]; ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(a,b,R,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle='#fff'; ctx.font=`600 ${Math.round(R*.95)}px Inter,system-ui,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(e.n,a,b+.5); }
   coments.forEach((c,i)=>{ const [a,b]=tela(c.x+.5,c.y+.5); ctx.fillStyle='#f0b45c'; ctx.strokeStyle='#17120f'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(a,b,13,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle='#24170a'; ctx.font='600 14px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(i+1,a,b+.5); });
   reguas();
 }
@@ -128,6 +131,15 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); zoom(Math.exp(-e.deltaY*(e.
 cv.addEventListener('keydown',e=>{ const p=60/vista.z,m={ArrowLeft:[-p,0],ArrowRight:[p,0],ArrowUp:[0,-p],ArrowDown:[0,p]}[e.key]; if(m&&C){ vista.x+=m[0]; vista.y+=m[1]; prende(); pinta(); e.preventDefault(); } else if(e.key==='+'||e.key==='=') meio(1.4); else if(e.key==='-') meio(1/1.4); else if(e.key==='0') toda(); else if(e.key==='Escape') contando?conta(false):mostra(-1); });
 $('mais').onclick=()=>meio(1.5); $('menos').onclick=()=>meio(1/1.5); $('toda').onclick=toda; addEventListener('resize',mede);
 
+// ---------- estoque ----------
+const TIPO={'Armazém':'#8f653c',Importar:'#2f6f9f',Exportar:'#2f7d4a'},pecaDe=e=>C.pecas[C.dono[(C.trono[1]+e.y)*C.W+C.trono[0]+e.x]];
+const pinga=c=>{ const i=el('i'); i.style.background=c; return i; };
+const barra=e=>{ const B=el('div',{className:'barra',ariaHidden:'true'}); for(const [,n,c] of e.caixas){ const i=pinga(c); i.style.flex=n; B.append(i); } return [B,el('div',{className:'fichas'},...e.caixas.map(([t,n,c])=>el('span',{},pinga(c),`${num(n)} de ${t}`)))]; };
+const tituloEstoque=e=>e.caixas?`Armazém de ${num(e.caixas.reduce((a,b)=>a+b[1],0))} caixas`:`${e.tipo} ${e.so}`;
+function estoque(){ const E=atual.estoque; $('sec-estoque').hidden=$('linha-estoque').hidden=!E; if(!E) return; $('nota-estoque').textContent=`Quantas caixas marcar de cada produto. Cada caixa guarda ${num(D.caixa)} itens no nível 1. Toque num armazém para ver o lugar.`;
+  $('estoque').replaceChildren(...E.lista.map(e=>{ const P=pecaDe(e),b=el('span',{className:'bola',textContent:e.n}); b.style.background=TIPO[e.tipo];
+    return el('li',{},el('button',{onclick:()=>{ if(!P) return; fecha(); enquadra(P.x0-25,P.y0-25,P.x1+26,P.y1+26,12); mostra(P.i); }},b,el('span',{},el('strong',{textContent:tituloEstoque(e)}),...(e.caixas?barra(e):[]),el('small',{textContent:P?`Fica ${onde(...centro(P))}`:''})))); }));
+  $('soma-estoque').replaceChildren(...E.soma.map(([t,n,i,q,c])=>el('li',{},pinga(c),el('span',{textContent:t}),el('span',{textContent:`${num(n)} ${n>1?'caixas':'caixa'}`}),el('small',{textContent:`${num(i)} itens, ${q}`})))); }
 // ---------- ficha do prédio ----------
 const onde=(x,y)=>{ const a=x-C.trono[0],b=y-C.trono[1],r=[]; if(a) r.push(`${Math.abs(a)} a ${a<0?'oeste':'leste'}`); if(b) r.push(`${Math.abs(b)} ao ${b<0?'norte':'sul'}`); return r.length?r.join(' e ')+(atual?.trono===false?' do meio do lote':' do trono'):atual?.trono===false?'no meio do lote':'no trono'; };
 const centro=P=>[P.x0+P.x1>>1,P.y0+P.y1>>1];
@@ -138,7 +150,7 @@ function mostra(i,q){ escolhido=i; const f=$('ficha'); f.hidden=i<0; f.replaceCh
     f.append(el('button',{className:'x',textContent:'×',ariaLabel:'Fechar',onclick:()=>mostra(-1)}),el('h2',{textContent:P.n}));
     p(P.coberto?`${w} por ${h} com a parede, piso de ${P.fx1-P.fx0+1} por ${P.fy1-P.fy0+1}`:`${w} por ${h}, aberto`); p(`Fica ${onde(x,y)}`);
     if(P.moradores) p(`${P.moradores[0]} moradores no começo, ${P.moradores[2]} com as duas melhorias`); if(P.coberto) p(`${P.portas.length===1?'1 porta':P.portas.length+' portas'}, paredes de ${material(P.estrutura)}`);
-    const nv=nivel1(P); if(nv) p(nv); porDia(P).forEach(p); if(P.info.desconhecido) p(`Este prédio não existe na versão ${D.versao} do jogo`);
+    const nv=nivel1(P); if(nv) p(nv); const E=atual.estoque?.lista.find(e=>pecaDe(e)===P); if(E){ p(E.caixas?`Marque estas caixas no armazém ${E.n}`:`${tituloEstoque(E)}, número ${E.n}`); if(E.caixas) f.append(...barra(E)); } porDia(P).forEach(p); if(P.info.desconhecido) p(`Este prédio não existe na versão ${D.versao} do jogo`);
     if(P.info.a) p(`Alcance de ${P.info.a} passos`); if(P.info.b) p('Faz barulho');
     f.append(el('button',{className:'forte',textContent:'Comentar',onclick:e=>{ const t=el('textarea',{rows:3,ariaLabel:'Comentário sobre '+P.n,placeholder:'O que mudar aqui'}),b=el('button',{className:'forte',textContent:'Guardar comentário',onclick:()=>{ if(!t.value.trim()) return t.focus(); coments.push({x,y,n:P.n,t:t.value.trim()}); guarda(); mostra(-1); rotulo(); }}); e.target.replaceWith(t,b); t.focus(); }})); }
   if(i>=0&&celular()){ const P=C.pecas[i],baixo=(P.y1+2-vista.y)*vista.z,teto=f.getBoundingClientRect().top; if(baixo>teto){ vista.y+=(baixo-teto)/vista.z; prende(); } }
@@ -169,7 +181,7 @@ function painel(){
 function somas(){ const s=new Map(); for(const P of C.pecas) if(P.conta) s.set(P.info.u,(s.get(P.info.u)||0)+P.conta); return [...s].map(([u,n])=>`${num(n)} ${u}`).join(', ')||'sem contagem'; }
 function abre(v){ $('painel').classList.toggle('aberto',v); $('puxador').setAttribute('aria-expanded',v); } const fecha=()=>celular()&&abre(false);
 $('puxador').onclick=()=>abre(!$('painel').classList.contains('aberto'));
-for(const i of ['nomes','luz','reguas']) $(i).onchange=pinta; document.querySelectorAll('[name=modo]').forEach(r=>r.onchange=pinta);
+for(const i of ['nomes','luz','reguas','numeros-estoque']) $(i).onchange=pinta; document.querySelectorAll('[name=modo]').forEach(r=>r.onchange=pinta);
 $('servico').onchange=()=>{ const s=serv.find(s=>s.n===$('servico').value); $('nota-servico').textContent=s&&s.dist.length?`A casa mais distante anda ${s.pior===Infinity?'sem achar caminho':s.pior+' passos'} e o alcance é ${s.alcance}. Verde está perto, amarelo está no limite e vermelho ficou de fora.`:''; if(s) fecha(); pinta(); };
 
 // ---------- cidades ----------
@@ -182,7 +194,7 @@ async function carrega(c){
     const N=monta(partes,D),S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
     C=N; serv=S; testes=T; C.tochas=tochas(C,D); C.faixas=[]; for(let y=0;y<C.H;y++) for(let x=0;x<C.W;){ const t=C.rua[y*C.W+x]; if(!t){ x++; continue; } let n=1; while(x+n<C.W&&C.rua[y*C.W+x+n]===t) n++; C.faixas.push([x,y,n,t]); x+=n; }
     atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?(c.trono===false?'no meio do lote':'no trono'):[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; ponto=ponto2=null; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
-    $('geral').value=''; painel(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
+    $('geral').value=''; painel(); estoque(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
   }catch(e){ if(vez!==pedido) return true; if(c.local) throw e; $('resumo-curto').textContent='Não abriu'; $('titulo').textContent='Esta cidade não abriu'; $('sobre').textContent=e.message; return false; }
 }
 function opcoes(){ const s=$('cidade'); s.replaceChildren(...lista.map(c=>el('option',{value:c.id,textContent:c.nome}))); if(atual) s.value=atual.id; }
