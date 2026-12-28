@@ -1,4 +1,4 @@
-import {leTextos,codigo,monta,servicos,confere,rende,contas,tochas,PISO,PAREDE,PORTA,MOVEL} from './cidade.js';
+import {leTextos,codigo,monta,servicos,confere,rende,contas,tochas,PISO,PAREDE,PORTA,MOVEL} from './cidade.js?v=2';
 const $=i=>document.getElementById(i),el=(t,o={},...f)=>{ const e=Object.assign(document.createElement(t),o); e.append(...f); return e; };
 const GRUPOS={casas:['Casas','#c1543a'],comercio:['Comércio e largo','#dd9437'],administracao:['Administração','#8d72c4'],saber:['Saber','#4b83b8'],saude:['Saúde e assistência','#d9d3c4'],religioso:['Religioso','#e3bd4a'],depositos:['Depósitos','#8f653c'],industria:['Indústria','#6d6470'],comida:['Campos e criadouros','#86a044'],manutencao:['Manutenção','#cf6f9b'],seguranca:['Segurança','#b32f3b'],exercito:['Exército','#7c2230'],lazer:['Lazer','#45a88d'],agua:['Água','#3f8fc4'],enfeites:['Tochas, árvores e bancos','#5f9447'],outros:['Outros','#a09a90'],ruas:['Ruas','#c9b793']};
 const CAMPO={FARM_GRAIN:'#c7a546',FARM_COTTON:'#d8d3bd',FARM_FRUIT:'#a8603f',FARM_VEG:'#6f9a3d'};
