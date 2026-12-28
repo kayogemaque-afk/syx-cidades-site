@@ -28,7 +28,7 @@ export async function leTextos(s){
     if(!Array.isArray(o.AREA_ROOMS)&&!Array.isArray(o.AREA_JOBS)) throw Error('Este texto traz um prédio solto. O site mostra textos de cidade inteira ou de lote.');
     if(!(o.WIDTH>0&&o.HEIGHT>0&&o.WIDTH<=768&&o.HEIGHT<=768)) throw Error('A medida da área não cabe no mapa do jogo.');
     r.push({nome:String(o.NAME||'Cidade').replace(/^Syx /,''),w:o.WIDTH,h:o.HEIGHT,texto:p,
-      salas:(o.AREA_ROOMS||[]).map(a=>({x:+a.OX,y:+a.OY,sala:String(a.PRINT?.ROOM??''),nome:String(a.PRINT?.NAME??''),estrutura:String(a.PRINT?.STRUCTURE??'_'),w:+a.PRINT?.WIDTH,h:+a.PRINT?.HEIGHT,d:a.PRINT?.DATA})),
+      salas:(o.AREA_ROOMS||[]).map(a=>({x:+a.OX,y:+a.OY,sala:String(a.PRINT?.ROOM??''),nome:String(a.PRINT?.NAME??''),estrutura:String(a.PRINT?.STRUCTURE??'_'),receita:+a.PRINT?.RECIPE_INDEX||0,w:+a.PRINT?.WIDTH,h:+a.PRINT?.HEIGHT,d:a.PRINT?.DATA})),
       ruas:(o.AREA_JOBS||[]).map(a=>({x:+a.OX,y:+a.OY,tipo:String(a.KEY)}))});
     for(const q of r.at(-1).salas) if(!Array.isArray(q.d)||q.d.length!==q.w*q.h||!Number.isInteger(q.x)||!Number.isInteger(q.y)) throw Error(`O prédio ${q.nome||q.sala} veio com o desenho incompleto.`);
   }
@@ -52,7 +52,7 @@ export function monta(partes,D){
     const ox=p.dx-x0+M,oy=p.dy-y0+M;
     for(const s of p.salas){
       const chave=[s.x+ox,s.y+oy,s.sala,s.w,s.h].join(); if(partes.length>1&&vistos.has(chave)) continue; vistos.add(chave); // o mesmo prédio em dois lotes conta uma vez
-      const info=D.construcoes[s.sala]||{n:s.sala?s.sala.replace(/^_/,'').replace(/_(NORMAL|VANILLA)$/,'').replace(/_/g,' ').toLowerCase().replace(/^./,c=>c.toUpperCase()):'Prédio sem nome',g:'outros',desconhecido:1}, P={i:C.pecas.length,sala:s.sala,n:info.n,g:info.g,info,estrutura:s.estrutura,q:[],portas:[],x0:1e9,y0:1e9,x1:-1,y1:-1,fx0:1e9,fy0:1e9,fx1:-1,fy1:-1,pisos:0,paredes:0,moveis:0,conta:0,peso:0};
+      const info=D.construcoes[s.sala]||{n:s.sala?s.sala.replace(/^_/,'').replace(/_(NORMAL|VANILLA)$/,'').replace(/_/g,' ').toLowerCase().replace(/^./,c=>c.toUpperCase()):'Prédio sem nome',g:'outros',desconhecido:1}, P={i:C.pecas.length,sala:s.sala,n:info.n,g:info.g,info,receita:s.receita,estrutura:s.estrutura,q:[],portas:[],x0:1e9,y0:1e9,x1:-1,y1:-1,fx0:1e9,fy0:1e9,fx1:-1,fy1:-1,pisos:0,paredes:0,moveis:0,conta:0,peso:0};
       s.d.forEach((v,i)=>{ if(!v) return; const x=ox+s.x+i%s.w,y=oy+s.y+(i/s.w|0); if(x<0||y<0||x>=W||y>=H){ C.foraDaArea++; return; }
         const k=y*W+x; P.q.push([x,y,v&15]); if(info.c?.l&&v>>4>1) P.peso+=info.c.l[(v>>4)-2]||0; if(info.t&&v>>4>1) P.conta+=info.t[(v>>4)-2]||0; P.x0=Math.min(P.x0,x); P.y0=Math.min(P.y0,y); P.x1=Math.max(P.x1,x); P.y1=Math.max(P.y1,y);
         if(v&PISO){ P.pisos++; P.fx0=Math.min(P.fx0,x); P.fy0=Math.min(P.fy0,y); P.fx1=Math.max(P.fx1,x); P.fy1=Math.max(P.fy1,y); if(v&MOVEL) P.moveis++; } else if(v&PAREDE) P.paredes++; else if(v&PORTA) P.portas.push([x,y]);
@@ -120,7 +120,7 @@ function escuro(C,D){
 
 /** Gente, produção e atendimento de um prédio por dia no nível 1, com todas as vagas cheias. */
 export function rende(P){
-  const c=P.info.c; if(!c) return null; const w=P.x1-P.x0+1,h=P.y1-P.y0+1;
+  let c=P.info.c; if(!c) return null; if(c.r?.[P.receita]) c={...c,...c.r[P.receita]}; const w=P.x1-P.x0+1,h=P.y1-P.y0+1;
   const area=c.q?(P.sala.startsWith('PASTURE')?Math.max(0,(w-2)*(h-2)):P.pisos):0, gente=c.q?area/c.q:Math.ceil(P.peso*c.w), vezes=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,v*gente]));
   return {gente,sai:vezes(c.o),entra:vezes(c.e),atende:c.m?P.peso*c.m:0,saber:c.s?c.s*gente:0};
 }

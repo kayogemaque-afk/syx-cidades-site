@@ -1,5 +1,19 @@
 [
  {
+  "id": "cidade-autossustentavel-claude",
+  "nome": "Cidade Autossustentável Claude",
+  "autor": "Claude",
+  "data": "2026-12-28",
+  "resumo": "Cidade redonda para 1.600 moradores que faz a própria comida, madeira, roupa, móvel e ferramenta, com exército, quatro templos, residências nobres e galpões. Argila, pedra e minério vêm de minas fora da planta.",
+  "partes": [
+   {
+    "arquivo": "cidade-autossustentavel-claude-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
   "id": "lote-residencial",
   "nome": "Lote Residencial",
   "autor": "Claude",
