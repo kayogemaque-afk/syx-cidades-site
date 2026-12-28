@@ -95,7 +95,7 @@ export function confere(C,D,serv){
   }
   const cc=contas(C,D),br=n=>Math.round(n).toLocaleString('pt-BR');
   if(cc.moradores){
-    p(cc.total>=cc.come,cc.total>=cc.come?`A comida feita na cidade cobre os ${br(cc.moradores)} moradores do começo`:`A cidade faz ${br(cc.total)} de comida por dia e os moradores do começo comem ${br(cc.come)}`,[],true);
+    p(cc.total>=cc.come,cc.total>=cc.come?`A comida feita na cidade cobre os ${br(cc.moradores)} moradores do começo`:`A cidade faz ${br(cc.total)} de comida por dia e os moradores do começo, com as crianças, comem ${br(cc.come)}`,[],true);
     const pouco=Object.entries(cc.atende).filter(([,v])=>v<cc.moradores); p(!pouco.length,pouco.length?`Não atende todos os moradores do começo. ${pouco.map(([n,v])=>`${n} atende ${br(v)}`).join(', ')}`:'Os serviços presentes têm lugar para os moradores do começo',[],true);
     p(cc.gente<=cc.moradores,cc.gente<=cc.moradores?'As vagas de trabalho contadas cabem nos moradores do começo':`Há ${br(cc.gente)} vagas de trabalho para ${br(cc.moradores)} moradores no começo`,[],true);
   }
@@ -120,6 +120,7 @@ function escuro(C,D){
 
 /** Gente, produção e atendimento de um prédio por dia no nível 1, com todas as vagas cheias. */
 export function rende(P){
+  if(P.sala==='_GUARD') return {gente:P.conta,sai:{},entra:{},atende:0,saber:0};
   let c=P.info.c; if(!c) return null; if(c.r?.[P.receita]) c={...c,...c.r[P.receita]}; const w=P.x1-P.x0+1,h=P.y1-P.y0+1;
   const area=c.q?(P.sala.startsWith('PASTURE')?Math.max(0,(w-2)*(h-2)):P.pisos):0, gente=c.q?area/c.q:Math.ceil(P.peso*c.w), vezes=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,v*gente]));
   return {gente,sai:vezes(c.o),entra:vezes(c.e),atende:c.m?P.peso*c.m:0,saber:c.s?c.s*gente:0};
@@ -131,5 +132,5 @@ export function contas(C,D){
   for(const P of C.pecas){ if(P.moradores) r.moradores+=P.moradores[0]; if(P.sala==='_STOCKPILE') r.caixas+=P.conta; const x=rende(P); if(!x) continue; r.gente+=x.gente;
     for(const k in x.sai) soma(r.sai,k,x.sai[k]); for(const k in x.entra) soma(r.entra,k,x.entra[k]); if(x.atende) soma(r.atende,P.n,x.atende); if(x.saber) soma(r.saber,P.n,x.saber); }
   for(const k of COMIDA) if(r.sai[k]) r.comida[k]=k==='BREAD'?Math.min(r.sai.BREAD,r.sai.GRAIN||0):r.sai[k];
-  r.come=r.moradores*D.fome; r.total=Object.values(r.comida).reduce((a,b)=>a+b,0); return r;
+  r.come=r.moradores*D.fome*(1+(D.criancas||0)); r.total=Object.values(r.comida).reduce((a,b)=>a+b,0); return r;
 }
