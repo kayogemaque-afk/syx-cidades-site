@@ -140,6 +140,9 @@ function estoque(){ const E=atual.estoque; $('sec-estoque').hidden=$('linha-esto
   $('estoque').replaceChildren(...E.lista.map(e=>{ const P=pecaDe(e),b=el('span',{className:'bola',textContent:e.n}); b.style.background=TIPO[e.tipo];
     return el('li',{},el('button',{onclick:()=>{ if(!P) return; fecha(); enquadra(P.x0-25,P.y0-25,P.x1+26,P.y1+26,12); mostra(P.i); }},b,el('span',{},el('strong',{textContent:tituloEstoque(e)}),...(e.caixas?barra(e):[]),el('small',{textContent:P?`Fica ${onde(...centro(P))}`:''})))); }));
   $('soma-estoque').replaceChildren(...E.soma.map(([t,n,i,q,c])=>el('li',{},pinga(c),el('span',{textContent:t}),el('span',{textContent:`${num(n)} ${n>1?'caixas':'caixa'}`}),el('small',{textContent:`${num(i)} itens, ${q}`})))); }
+// ---------- texto para colar no jogo ----------
+function colar(){ const L=atual.textos; $('sec-colar').hidden=!L.length; $('colar').replaceChildren(...L.map((x,i)=>{ const um=L.length===1,nome=um?'Texto da cidade para o jogo':`Texto ${i+1} de ${L.length}`,t=el('textarea',{readOnly:true,value:x,spellcheck:false,ariaLabel:nome,onfocus:()=>t.select()}),av=el('p',{role:'status'});
+  return el('div',{},el('p',{className:'nota',textContent:`${um?'Mire':`Texto ${i+1} de ${L.length}. Mire`} ${atual.miras[i]}. São ${num(x.length)} letras.`}),t,el('button',{type:'button',className:'forte',textContent:um?'Copiar texto':`Copiar texto ${i+1}`,onclick:async()=>{ try{ await navigator.clipboard.writeText(x); av.className='bom'; av.textContent='Copiado. Agora é só colar no jogo.'; }catch{ t.focus(); t.select(); av.className='aviso'; av.textContent='O navegador não deixou copiar. O texto está selecionado, aperte Ctrl e C.'; } }}),av); })); }
 // ---------- ficha do prédio ----------
 const onde=(x,y)=>{ const a=x-C.trono[0],b=y-C.trono[1],r=[]; if(a) r.push(`${Math.abs(a)} a ${a<0?'oeste':'leste'}`); if(b) r.push(`${Math.abs(b)} ao ${b<0?'norte':'sul'}`); return r.length?r.join(' e ')+(atual?.trono===false?' do meio do lote':' do trono'):atual?.trono===false?'no meio do lote':'no trono'; };
 const centro=P=>[P.x0+P.x1>>1,P.y0+P.y1>>1];
@@ -194,7 +197,7 @@ async function carrega(c){
     const N=monta(partes,D),S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
     C=N; serv=S; testes=T; C.tochas=tochas(C,D); C.faixas=[]; for(let y=0;y<C.H;y++) for(let x=0;x<C.W;){ const t=C.rua[y*C.W+x]; if(!t){ x++; continue; } let n=1; while(x+n<C.W&&C.rua[y*C.W+x+n]===t) n++; C.faixas.push([x,y,n,t]); x+=n; }
     atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?(c.trono===false?'no meio do lote':'no trono'):[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; ponto=ponto2=null; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
-    $('geral').value=''; painel(); estoque(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
+    $('geral').value=''; painel(); colar(); estoque(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
   }catch(e){ if(vez!==pedido) return true; if(c.local) throw e; $('resumo-curto').textContent='Não abriu'; $('titulo').textContent='Esta cidade não abriu'; $('sobre').textContent=e.message; return false; }
 }
 function opcoes(){ const s=$('cidade'); s.replaceChildren(...lista.map(c=>el('option',{value:c.id,textContent:c.nome}))); if(atual) s.value=atual.id; }

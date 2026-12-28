@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#17120f">
 <title>Syx Cidades</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2317120f'/%3E%3Cpath d='M2 14V6h2v2h2V6h4v2h2V6h2v8z' fill='%23f0b45c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <canvas id="mapa" tabindex="0" aria-label="Mapa da cidade. Arraste para andar e use mais e menos para aproximar."></canvas>
@@ -27,6 +27,7 @@
   <button id="puxador" aria-expanded="false" aria-controls="conteudo"><span id="resumo-curto">Carregando</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 13l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
   <div id="conteudo">
     <h1 id="titulo">Syx Cidades</h1><p id="sobre"></p><dl id="numeros"></dl>
+    <section id="sec-colar" hidden><h2>Texto para colar no jogo</h2><p class="nota">Copie aqui. No jogo, com o mod Better Blueprints, aperte AREA e clique no livro.</p><div id="colar"></div></section>
     <h2>Conferência</h2><p class="nota">O site leu o texto que vai para o jogo. Toque num aviso para ver o lugar no mapa.</p><ul id="testes"></ul>
     <h2>Contas por dia</h2><p class="nota">No nível 1, com humanos, solo normal, campos regados e todas as vagas cheias. Casa longe do trabalho rende menos.</p><dl id="contas"></dl>
     <section id="sec-estoque" hidden><h2>Estoque</h2><p class="nota" id="nota-estoque"></p><ol id="estoque"></ol>
@@ -64,6 +65,6 @@
   <p id="copiado" role="status"></p>
   <div class="acoes"><button value="fechar">Fechar</button><button id="copiar" type="button" class="forte">Copiar mensagem</button></div>
   <div id="jogo"></div></form></dialog>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

@@ -43,6 +43,7 @@ input:not([type]){min-height:44px}.arquivo{display:inline-block;margin-top:10px;
 .acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}.erro{color:var(--erro);margin:8px 0 0}.erro:empty,#copiado:empty{display:none}#copiado{color:var(--bom);margin:8px 0 0}
 .solto{margin-top:14px;width:100%;background:none}
 #comentarios li{display:flex;gap:10px;align-items:start;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--borda)}#comentarios span{overflow-wrap:anywhere}#comentarios button{flex:none}
+#colar textarea{height:92px;font:13px/1.4 ui-monospace,Consolas,monospace;color:var(--suave);overflow-wrap:anywhere;resize:none}#colar button{width:100%;margin-top:6px}#colar p{margin:8px 0 0;font-size:14px}#colar p:empty{display:none}#colar>div+div{margin-top:18px}
 h3{font:600 15px Inter,system-ui,sans-serif;margin:18px 0 6px}
 #estoque button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:30px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #2e251e;cursor:pointer}#estoque button:hover strong{color:var(--ouro)}#estoque button:focus-visible{outline:3px solid var(--ouro)}
 #estoque strong,#estoque small{display:block}#estoque strong{font:600 15px/1.35 Inter,system-ui,sans-serif}#estoque small{font-size:14px;color:var(--suave)}
