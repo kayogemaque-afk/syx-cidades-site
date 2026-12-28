@@ -131,6 +131,7 @@ export function contas(C,D){
   const r={gente:0,sai:{},entra:{},atende:{},saber:{},comida:{},come:0,moradores:0,caixas:0}, soma=(o,k,v)=>o[k]=(o[k]||0)+v;
   for(const P of C.pecas){ if(P.moradores) r.moradores+=P.moradores[0]; if(P.sala==='_STOCKPILE') r.caixas+=P.conta; const x=rende(P); if(!x) continue; r.gente+=x.gente;
     for(const k in x.sai) soma(r.sai,k,x.sai[k]); for(const k in x.entra) soma(r.entra,k,x.entra[k]); if(x.atende) soma(r.atende,P.n,x.atende); if(x.saber) soma(r.saber,P.n,x.saber); }
+  if(C.pesquisa&&r.sai.GRAIN&&r.sai.BREAD){ const p=r.sai.BREAD; r.sai.GRAIN*=C.pesquisa.GRAIN; r.sai.BREAD=Math.min(r.sai.GRAIN,p*C.pesquisa.BREAD); r.entra.GRAIN=r.sai.BREAD; r.entra.WOOD+=(r.sai.BREAD-p)/6; } // cidade que exige a pesquisa de grão e de forno pronta
   for(const k of COMIDA) if(r.sai[k]) r.comida[k]=k==='BREAD'?Math.min(r.sai.BREAD,r.sai.GRAIN||0):r.sai[k];
   r.come=r.moradores*D.fome*(1+(D.criancas||0)); r.total=Object.values(r.comida).reduce((a,b)=>a+b,0); return r;
 }

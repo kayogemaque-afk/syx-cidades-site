@@ -1,4 +1,4 @@
-import {leTextos,codigo,monta,servicos,confere,rende,contas,tochas,PISO,PAREDE,PORTA,MOVEL} from './cidade.js?v=4';
+import {leTextos,codigo,monta,servicos,confere,rende,contas,tochas,PISO,PAREDE,PORTA,MOVEL} from './cidade.js?v=5';
 const $=i=>document.getElementById(i),el=(t,o={},...f)=>{ const e=Object.assign(document.createElement(t),o); e.append(...f); return e; };
 const GRUPOS={casas:['Casas','#c1543a'],comercio:['Comércio e largo','#dd9437'],administracao:['Administração','#8d72c4'],saber:['Saber','#4b83b8'],saude:['Saúde e assistência','#d9d3c4'],religioso:['Religioso','#e3bd4a'],depositos:['Depósitos','#8f653c'],industria:['Indústria','#6d6470'],comida:['Campos e criadouros','#86a044'],manutencao:['Manutenção','#cf6f9b'],seguranca:['Segurança','#b32f3b'],exercito:['Exército','#7c2230'],lazer:['Lazer','#45a88d'],agua:['Água','#3f8fc4'],enfeites:['Tochas, árvores e bancos','#5f9447'],outros:['Outros','#a09a90'],ruas:['Ruas','#c9b793']};
 const CAMPO={FARM_GRAIN:'#c7a546',FARM_COTTON:'#d8d3bd',FARM_FRUIT:'#a8603f',FARM_VEG:'#6f9a3d'};
@@ -32,16 +32,22 @@ function peca(P,z,dentro){
   for(const [x,y,v] of P.q) if(v&MOVEL) R(x+.06,y+.06,.88,.88,c);
   if(!P.coberto&&z>2){ ctx.strokeStyle=cor(c,.55); ctx.lineWidth=.2; ctx.strokeRect(x0+.1,y0+.1,w-.2,h-.2); }
 }
+/** Desenho chapado, igual ao da folha de estoque. */
+function simples(P){
+  const {x0,y0}=P,w=P.x1-x0+1,h=P.y1-y0+1,k=P.sala==='MONUMENT_TORCH'?'#ffb640':P.sala==='MONUMENT_NATURE'?'#3f7336':P.sala==='_BENCH'?'#6b4527':P.g==='enfeites'?'#d0c9ba':P.g==='agua'?(P.sala==='_WATERCANAL'?'#4a90bd':'#367fae'):P.g==='comida'&&!P.coberto?CAMPO[P.sala]||'#86a044':GRUPOS[P.g][1];
+  if(P.coberto){ ctx.fillStyle='#40352d'; ctx.fillRect(x0,y0,w,h); ctx.fillStyle=k; ctx.fillRect(x0+1,y0+1,w-2,h-2); ctx.fillStyle='#ffd08a'; for(const [x,y] of P.portas) ctx.fillRect(x,y,1,1); return; }
+  ctx.fillStyle=k; if(P.q.length===w*h) ctx.fillRect(x0,y0,w+.02,h+.02); else for(const [x,y] of P.q) ctx.fillRect(x,y,1.02,1.02);
+}
 function desenha(){
-  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#4f5f35'; ctx.fillRect(0,0,cv.width,cv.height); if(!C) return;
+  ctx.setTransform(1,0,0,1,0,0); const modo=document.querySelector('[name=modo]:checked').value,liso=modo==='simples'; ctx.fillStyle=liso?'#17130f':'#4f5f35'; ctx.fillRect(0,0,cv.width,cv.height); if(!C) return;
   const {x:X,y:Y,z}=vista,T=()=>ctx.setTransform(DPR*z,0,0,DPR*z,-X*z*DPR,-Y*z*DPR); T();
   const a0=X-1,b0=Y-1,a1=X+LX/z+1,b1=Y+LY/z+1;
   ctx.fillStyle='#75884b'; ctx.fillRect(0,0,C.W,C.H);
-  ctx.fillStyle='#6b7e44'; for(let y=Math.max(0,b0|0);y<Math.min(C.H,b1);y++) for(let x=Math.max(0,a0|0);x<Math.min(C.W,a1);x++) if(((x*73^y*151^(x*y))&15)===3) ctx.fillRect(x,y,1.02,1.02);
-  if(!desligados.has('ruas')) for(const [x,y,n,t] of C.faixas) if(y>=b0&&y<=b1&&x+n>=a0&&x<=a1){ ctx.fillStyle=t===1?'#cbb993':'#9fb0b8'; ctx.fillRect(x,y,n+.02,1.02); }
+  if(!liso) ctx.fillStyle='#6b7e44'; if(!liso) for(let y=Math.max(0,b0|0);y<Math.min(C.H,b1);y++) for(let x=Math.max(0,a0|0);x<Math.min(C.W,a1);x++) if(((x*73^y*151^(x*y))&15)===3) ctx.fillRect(x,y,1.02,1.02);
+  if(!desligados.has('ruas')) for(const [x,y,n,t] of C.faixas) if(y>=b0&&y<=b1&&x+n>=a0&&x<=a1){ ctx.fillStyle=t===1?'#cbb993':'#9fb0b8'; ctx.fillRect(x,y,n+.6/z,1+.6/z); }
   if(z>9){ ctx.fillStyle='#00000012'; for(let x=Math.max(0,a0|0);x<Math.min(C.W,a1);x++) ctx.fillRect(x,Math.max(0,b0),.04,Math.min(C.H,b1)-Math.max(0,b0)); for(let y=Math.max(0,b0|0);y<Math.min(C.H,b1);y++) ctx.fillRect(Math.max(0,a0),y,Math.min(C.W,a1)-Math.max(0,a0),.04); }
-  const dentro=document.querySelector('[name=modo]:checked').value==='dentro',vis=C.pecas.filter(P=>!desligados.has(P.g)&&P.x1>=a0&&P.x0<=a1&&P.y1>=b0&&P.y0<=b1);
-  for(const P of vis) if(P.g!=='enfeites') peca(P,z,dentro); for(const P of vis) if(P.g==='enfeites') peca(P,z,dentro);
+  const dentro=modo==='dentro',vis=C.pecas.filter(P=>!desligados.has(P.g)&&P.x1>=a0&&P.x0<=a1&&P.y1>=b0&&P.y0<=b1);
+  const poe=liso?simples:peca; for(const P of vis) if(P.g!=='enfeites') poe(P,z,dentro); for(const P of vis) if(P.g==='enfeites') poe(P,z,dentro);
   const lugares=(atual?.reservas||[]).map(([x,y,w,h,n])=>[C.trono[0]+x,C.trono[1]+y,w,h,n]); // lugares livres para prédios
   for(const [x,y,w,h] of lugares){ ctx.fillStyle='#f0b45c26'; ctx.fillRect(x,y,w,h); ctx.strokeStyle='#f0d9a8'; ctx.lineWidth=.25; ctx.setLineDash([1,.7]); ctx.strokeRect(x+.15,y+.15,w-.3,h-.3); ctx.setLineDash([]); }
   const [tx,ty]=C.trono; ctx.fillStyle='#b3302c'; ctx.strokeStyle='#ffe3a1'; ctx.lineWidth=.4; if(atual?.trono!==false&&(C.dono[ty*C.W+tx]<0||C.pecas[C.dono[ty*C.W+tx]].sala==='_THRONE')){ ctx.fillRect(tx-2,ty-1,5,3); ctx.strokeRect(tx-2,ty-1,5,3); }
@@ -58,7 +64,7 @@ function desenha(){
     for(const P of vis){ if(numerados.has(P)||P.g==='casas'||P.g==='enfeites'||P.g==='agua') continue; const w=(P.x1-P.x0+1)*z,h=(P.y1-P.y0+1)*z,L=linhas(P.n,w-6); if(!L||h<L.length*15+4) continue; const [a,b]=tela((P.x0+P.x1+1)/2,(P.y0+P.y1+1)/2); L.forEach((t,i)=>{ const y=b+(i-(L.length-1)/2)*15; ctx.strokeStyle='#17120fe0'; ctx.lineWidth=4; ctx.strokeText(t,a,y); ctx.fillStyle='#fff6e2'; ctx.fillText(t,a,y); }); } }
   if($('nomes').checked){ ctx.font='600 13px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
     for(const [x,y,w,h,n] of lugares){ const L=[...(linhas(n,w*z-6)||[]),`${w} por ${h}`]; if(L.length<2||h*z<L.length*15+4||ctx.measureText(L.at(-1)).width>w*z-4) continue; const [a,b]=tela(x+w/2,y+h/2); L.forEach((t,i)=>{ const v=b+(i-(L.length-1)/2)*15; ctx.strokeStyle='#17120fe0'; ctx.lineWidth=4; ctx.strokeText(t,a,v); ctx.fillStyle='#fff6e2'; ctx.fillText(t,a,v); }); } }
-  if(atual?.estoque&&$('numeros-estoque').checked&&!desligados.has('depositos')) for(const e of atual.estoque.lista){ const P=pecaDe(e),[a,b]=P?tela((P.x0+P.x1+1)/2,(P.y0+P.y1+1)/2):[-99,-99],R=Math.max(7,Math.min(15,z*3.2)); if(a<-R||b<-R||a>LX+R||b>LY+R) continue;
+  if(atual?.estoque&&$('numeros-estoque').checked&&!desligados.has('depositos')) for(const e of atual.estoque.lista){ const P=pecaDe(e),[a,b]=P?tela((P.x0+P.x1+1)/2,(P.y0+P.y1+1)/2):[-99,-99],R=Math.max(8,Math.min(17,z*3.8)); if(a<-R||b<-R||a>LX+R||b>LY+R) continue;
     ctx.fillStyle=TIPO[e.tipo]; ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(a,b,R,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle='#fff'; ctx.font=`600 ${Math.round(R*.95)}px Inter,system-ui,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(e.n,a,b+.5); }
   coments.forEach((c,i)=>{ const [a,b]=tela(c.x+.5,c.y+.5); ctx.fillStyle='#f0b45c'; ctx.strokeStyle='#17120f'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(a,b,13,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle='#24170a'; ctx.font='600 14px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(i+1,a,b+.5); });
   reguas();
@@ -110,7 +116,7 @@ $('contar').onclick=()=>conta(!contando);
 function linhas(t,w){ const L=[]; for(const p of t.split(' ')){ if(ctx.measureText(p).width>w) return null; const u=L.at(-1); if(u&&ctx.measureText(u+' '+p).width<=w) L[L.length-1]=u+' '+p; else L.push(p); } return L; }
 
 // ---------- navegação ----------
-const livre=()=>{ const f=$('reguas').checked?FX:0; return celular()?[f,60+f,LX-f,LY-60-120-f]:[f,60+f,LX-348-f,LY-60-f]; };
+const livre=()=>{ const f=$('reguas').checked?FX:0; return celular()?[f,60+f,LX-f,LY-60-120-f]:[f,60+f,LX-$('painel').offsetWidth-f,LY-60-f]; };
 const zmin=()=>{ const [,,w,h]=livre(); return C?Math.min(w/C.W,h/C.H)*.8:1; };
 function prende(){ vista.z=Math.max(zmin(),Math.min(48,vista.z)); const [a,b,w,h]=livre(),z=vista.z; vista.x=Math.max(-(a+w/2)/z,Math.min(C.W-(a+w/2)/z,vista.x)); vista.y=Math.max(-(b+h/2)/z,Math.min(C.H-(b+h/2)/z,vista.y)); }
 function enquadra(x0,y0,x1,y1,zmax=48){ const [a,b,w,h]=livre(),z=Math.min(zmax,w/(x1-x0),h/(y1-y0))*.96; vista={z,x:(x0+x1)/2-(a+w/2)/z,y:(y0+y1)/2-(b+h/2)/z}; prende(); pinta(); }
@@ -134,15 +140,16 @@ $('mais').onclick=()=>meio(1.5); $('menos').onclick=()=>meio(1/1.5); $('toda').o
 // ---------- estoque ----------
 const TIPO={'Armazém':'#8f653c',Importar:'#2f6f9f',Exportar:'#2f7d4a'},pecaDe=e=>C.pecas[C.dono[(C.trono[1]+e.y)*C.W+C.trono[0]+e.x]];
 const pinga=c=>{ const i=el('i'); i.style.background=c; return i; };
-const barra=e=>{ const B=el('div',{className:'barra',ariaHidden:'true'}); for(const [,n,c] of e.caixas){ const i=pinga(c); i.style.flex=n; B.append(i); } return [B,el('div',{className:'fichas'},...e.caixas.map(([t,n,c])=>el('span',{},pinga(c),`${num(n)} de ${t}`)))]; };
+const barra=e=>{ const B=el('div',{className:'barra',ariaHidden:'true'}); for(const [,n,c] of e.caixas) for(let k=0;k<n;k++) B.append(pinga(c)); return [B,el('div',{className:'fichas'},...e.caixas.map(([t,n,c])=>el('span',{},pinga(c),`${num(n)} de ${t}`)))]; };
 const tituloEstoque=e=>e.caixas?`Armazém de ${num(e.caixas.reduce((a,b)=>a+b[1],0))} caixas`:`${e.tipo} ${e.so}`;
-function estoque(){ const E=atual.estoque; $('sec-estoque').hidden=$('linha-estoque').hidden=!E; if(!E) return; $('nota-estoque').textContent=`Quantas caixas marcar de cada produto. Cada caixa guarda ${num(D.caixa)} itens no nível 1. Toque num armazém para ver o lugar.`;
+function estoque(){ const E=atual.estoque; $('sec-estoque').hidden=$('linha-estoque').hidden=!E; if(!E) return; $('nota-estoque').textContent=`Cada caixa guarda ${num(D.caixa)} itens no nível 1. Toque num armazém para ver o lugar no mapa.`;
   $('estoque').replaceChildren(...E.lista.map(e=>{ const P=pecaDe(e),b=el('span',{className:'bola',textContent:e.n}); b.style.background=TIPO[e.tipo];
-    return el('li',{},el('button',{onclick:()=>{ if(!P) return; fecha(); enquadra(P.x0-25,P.y0-25,P.x1+26,P.y1+26,12); mostra(P.i); }},b,el('span',{},el('strong',{textContent:tituloEstoque(e)}),...(e.caixas?barra(e):[]),el('small',{textContent:P?`Fica ${onde(...centro(P))}`:''})))); }));
-  $('soma-estoque').replaceChildren(...E.soma.map(([t,n,i,q,c])=>el('li',{},pinga(c),el('span',{textContent:t}),el('span',{textContent:`${num(n)} ${n>1?'caixas':'caixa'}`}),el('small',{textContent:`${num(i)} itens, ${q}`})))); }
+    return el('li',{},el('button',{onclick:()=>{ if(!P) return; fecha(); enquadra(P.x0-25,P.y0-25,P.x1+26,P.y1+26,12); mostra(P.i); }},b,el('span',{},el('span',{className:'cab'},el('strong',{textContent:tituloEstoque(e)}),el('small',{textContent:P?onde(...centro(P)):''})),...(e.caixas?barra(e):[])))); }));
+  $('soma-estoque').replaceChildren(...E.soma.map(([t,n,i,q,c])=>el('li',{},pinga(c),el('span',{textContent:t}),el('span',{textContent:`${num(n)} ${n>1?'caixas':'caixa'}`}),el('span',{textContent:`${num(i)} itens`}),el('small',{textContent:q})))); }
 // ---------- texto para colar no jogo ----------
 function colar(){ const L=atual.textos; $('sec-colar').hidden=!L.length; $('colar').replaceChildren(...L.map((x,i)=>{ const um=L.length===1,nome=um?'Texto da cidade para o jogo':`Texto ${i+1} de ${L.length}`,t=el('textarea',{readOnly:true,value:x,spellcheck:false,ariaLabel:nome,onfocus:()=>t.select()}),av=el('p',{role:'status'});
-  return el('div',{},el('p',{className:'nota',textContent:`${um?'Mire':`Texto ${i+1} de ${L.length}. Mire`} ${atual.miras[i]}. São ${num(x.length)} letras.`}),t,el('button',{type:'button',className:'forte',textContent:um?'Copiar texto':`Copiar texto ${i+1}`,onclick:async()=>{ try{ await navigator.clipboard.writeText(x); av.className='bom'; av.textContent='Copiado. Agora é só colar no jogo.'; }catch{ t.focus(); t.select(); av.className='aviso'; av.textContent='O navegador não deixou copiar. O texto está selecionado, aperte Ctrl e C.'; } }}),av); })); }
+  const ver=el('details',{className:'fino'},el('summary',{textContent:'Ver o texto'}),t);
+  return el('div',{},el('button',{type:'button',className:'forte',textContent:um?'Copiar texto para o jogo':`Copiar texto ${i+1} para o jogo`,onclick:async()=>{ try{ await navigator.clipboard.writeText(x); av.className='bom'; av.textContent='Copiado. No jogo, com o mod Better Blueprints, aperte AREA e clique no livro.'; }catch{ ver.open=true; t.focus(); t.select(); av.className='aviso'; av.textContent='O navegador não deixou copiar. O texto está selecionado, aperte Ctrl e C.'; } }}),el('p',{className:'nota',textContent:`Mire ${atual.miras[i]}. São ${num(x.length)} letras.`}),av,ver); })); }
 // ---------- ficha do prédio ----------
 const onde=(x,y)=>{ const a=x-C.trono[0],b=y-C.trono[1],r=[]; if(a) r.push(`${Math.abs(a)} a ${a<0?'oeste':'leste'}`); if(b) r.push(`${Math.abs(b)} ao ${b<0?'norte':'sul'}`); return r.length?r.join(' e ')+(atual?.trono===false?' do meio do lote':' do trono'):atual?.trono===false?'no meio do lote':'no trono'; };
 const centro=P=>[P.x0+P.x1>>1,P.y0+P.y1>>1];
@@ -168,11 +175,12 @@ const material=e=>({WOOD:'madeira',_WOOD:'madeira',STONE:'pedra',_STONE:'pedra',
 function painel(){
   const casas=C.pecas.filter(P=>P.sala==='_HOME'),soma=i=>casas.reduce((a,P)=>a+(P.moradores?P.moradores[i]:0),0),cob=C.pecas.filter(P=>P.coberto),mats={}; for(const P of cob) mats[material(P.estrutura)]=(mats[material(P.estrutura)]||0)+1;
   $('titulo').textContent=atual.nome; $('sobre').textContent=[atual.resumo,atual.autor&&`Feita por ${atual.autor}${atual.data?' em '+atual.data.split('-').reverse().join('/'):''}.`,`Código ${atual.codigo}.`].filter(Boolean).join(' ');
-  const N=[['Moradores',casas.length?`${num(soma(0))} no começo, até ${num(soma(2))}`:'nenhuma casa'],['Casas',num(casas.length)],['Prédios cobertos',num(cob.length)],['Paredes',Object.entries(mats).map(([k,v])=>`${num(v)} de ${k}`).join(', ')||'nenhuma'],['No nível 1',somas()],['Terreno',`${C.W-8} por ${C.H-8}`]];
+  const N=[['Moradores',casas.length?`${num(soma(0))} no começo, até ${num(soma(2))}`:'nenhuma casa'],['Casas',num(casas.length)],['Terreno',`${C.W-8} por ${C.H-8}`]],MAIS=[['Prédios cobertos',num(cob.length)],['Paredes',Object.entries(mats).map(([k,v])=>`${num(v)} de ${k}`).join(', ')||'nenhuma'],['No nível 1',somas()]];
   $('numeros').replaceChildren(...N.flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
-  const c=contas(C,D),R=[['Comida feita',c.total?`${casa1(c.total)}, com ${coisas(c.comida)}`:'nenhuma'],['Comida gasta',`${casa1(c.come)}, já com as crianças`],...(atual.estoque?.estraga?[['Comida que estraga',`até ${num(atual.estoque.estraga)}, com os armazéns cheios`]]:[]),['Trabalho',`${num(Math.round(c.gente))} vagas contadas`],['Armazéns',`até ${num(c.caixas*D.caixa)} itens`],...Object.entries(c.saber).map(([n,v])=>[n,`${n==='Laboratório'?'inovação':'conhecimento'} de ${num(Math.round(v))}`]),['Oficinas fazem',coisas(Object.fromEntries(Object.entries(c.sai).filter(([k])=>!(k in c.comida)&&k!=='GRAIN'&&k!=='BREAD')))||'nada'],['Vem de fora',coisas(Object.fromEntries(Object.entries(c.entra).map(([k,v])=>[k,v-(c.sai[k]||0)]).filter(([,v])=>v>.5)))||'nada'],...Object.entries(c.atende).map(([n,v])=>[n,`atende ${num(Math.round(v))}`])];
-  $('contas').replaceChildren(...R.flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
+  const c=contas(C,D),R=[...(C.pesquisa?[['Pesquisa','a conta já conta com a de grão e a de forno prontas']]:[]),['Comida feita',c.total?`${casa1(c.total)}, com ${coisas(c.comida)}`:'nenhuma'],['Comida gasta',`${casa1(c.come)}, já com as crianças`],...(atual.estoque?.estraga?[['Comida que estraga',`até ${num(atual.estoque.estraga)}, com os armazéns cheios`]]:[]),['Trabalho',`${num(Math.round(c.gente))} vagas contadas`],['Armazéns',`até ${num(c.caixas*D.caixa)} itens`],...Object.entries(c.saber).map(([n,v])=>[n,`${n==='Laboratório'?'inovação':'conhecimento'} de ${num(Math.round(v))}`]),['Oficinas fazem',coisas(Object.fromEntries(Object.entries(c.sai).filter(([k])=>!(k in c.comida)&&k!=='GRAIN'&&k!=='BREAD')))||'nada'],['Vem de fora',coisas(Object.fromEntries(Object.entries(c.entra).map(([k,v])=>[k,v-(c.sai[k]||0)]).filter(([,v])=>v>.5)))||'nada'],...Object.entries(c.atende).map(([n,v])=>[n,`atende ${num(Math.round(v))}`])];
+  $('contas').replaceChildren(...[...R,...MAIS].flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
   const falhas=testes.filter(t=>!t.ok&&!t.aviso).length,av=testes.filter(t=>!t.ok&&t.aviso).length; $('resumo-curto').textContent=`${num(soma(0))} moradores, ${falhas?falhas+(falhas>1?' problemas':' problema'):av?av+(av>1?' avisos':' aviso'):'tudo certo'}`;
+  $('r-testes').textContent=falhas?`${falhas} ${falhas>1?'problemas':'problema'}`:av?`${av} ${av>1?'avisos':'aviso'}`:'tudo certo'; $('r-testes').className=falhas?'ruim':av?'aviso':'bom'; $('det-testes').open=falhas>0; $('det-contas').open=!atual.estoque; $('r-contas').textContent=`comida ${casa1(c.total)} para ${casa1(c.come)}`; $('r-predios').textContent=`${num(C.pecas.filter(P=>!['enfeites','agua'].includes(P.g)).length)} no total`;
   $('testes').replaceChildren(...[...testes].sort((a,b)=>(a.ok-b.ok)||(!!a.aviso-!!b.aviso)).map(t=>{ const c=t.ok?'bom':t.aviso?'aviso':'ruim',i=el('span',{className:c}); i.innerHTML=`<svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="${t.ok?'Certo':t.aviso?'Aviso':'Problema'}"><path d="${t.ok?'M2 8.5l4 4 8-9':t.aviso?'M8 2v8M8 12.5v2':'M3 3l10 10M13 3L3 13'}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>`;
     return el('li',{},i,t.ok||!t.onde.length?el('span',{textContent:t.t}):el('button',{textContent:t.t,className:c,onclick:()=>{ const liga=marcas!==t.onde; marcas=liga?t.onde:[]; if(liga){ fecha(); const X=t.onde.map(q=>q[0]),Y=t.onde.map(q=>q[1]); enquadra(Math.min(...X)-6,Math.min(...Y)-6,Math.max(...X)+7,Math.max(...Y)+7,14); } pinta(); }})); }));
   $('servico').replaceChildren(el('option',{value:'',textContent:'Escolha um serviço'}),...[...serv].sort((a,b)=>a.n.localeCompare(b.n)).map(s=>el('option',{value:s.n,textContent:s.n}))); $('nota-servico').textContent='';
@@ -184,7 +192,9 @@ function painel(){
 function somas(){ const s=new Map(); for(const P of C.pecas) if(P.conta) s.set(P.info.u,(s.get(P.info.u)||0)+P.conta); return [...s].map(([u,n])=>`${num(n)} ${u}`).join(', ')||'sem contagem'; }
 function abre(v){ $('painel').classList.toggle('aberto',v); $('puxador').setAttribute('aria-expanded',v); } const fecha=()=>celular()&&abre(false);
 $('puxador').onclick=()=>abre(!$('painel').classList.contains('aberto'));
-for(const i of ['nomes','luz','reguas','numeros-estoque']) $(i).onchange=pinta; document.querySelectorAll('[name=modo]').forEach(r=>r.onchange=pinta);
+const JEITO=['nomes','reguas','numeros-estoque'],lembra=()=>{ try{ localStorage.setItem('syx-jeito',JSON.stringify({modo:document.querySelector('[name=modo]:checked').value,...Object.fromEntries(JEITO.map(i=>[i,$(i).checked]))})); }catch{} pinta(); };
+try{ const g=JSON.parse(localStorage.getItem('syx-jeito')); if(g){ for(const i of JEITO) if(i in g) $(i).checked=g[i]; const m=document.querySelector(`[name=modo][value="${g.modo}"]`); if(m) m.checked=true; } }catch{}
+for(const i of JEITO) $(i).onchange=lembra; $('luz').onchange=pinta; document.querySelectorAll('[name=modo]').forEach(r=>r.onchange=lembra);
 $('servico').onchange=()=>{ const s=serv.find(s=>s.n===$('servico').value); $('nota-servico').textContent=s&&s.dist.length?`A casa mais distante anda ${s.pior===Infinity?'sem achar caminho':s.pior+' passos'} e o alcance é ${s.alcance}. Verde está perto, amarelo está no limite e vermelho ficou de fora.`:''; if(s) fecha(); pinta(); };
 
 // ---------- cidades ----------
@@ -194,7 +204,7 @@ async function carrega(c){
   const vez=++pedido; $('resumo-curto').textContent='Carregando'; 
   try{
     const partes=[]; for(const p of c.partes){ let t=p.texto; if(!t){ const r=await fetch('cidades/'+p.arquivo,{cache:'no-cache'}); if(!r.ok) throw Error('Não achei o texto desta cidade no site.'); t=await r.text(); } for(const q of await leTextos(t)) partes.push({...q,dx:p.dx||0,dy:p.dy||0}); }
-    const N=monta(partes,D),S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
+    const N=monta(partes,D); N.pesquisa=c.pesquisa; const S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
     C=N; serv=S; testes=T; C.tochas=tochas(C,D); C.faixas=[]; for(let y=0;y<C.H;y++) for(let x=0;x<C.W;){ const t=C.rua[y*C.W+x]; if(!t){ x++; continue; } let n=1; while(x+n<C.W&&C.rua[y*C.W+x+n]===t) n++; C.faixas.push([x,y,n,t]); x+=n; }
     atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?(c.trono===false?'no meio do lote':'no trono'):[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; ponto=ponto2=null; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
     $('geral').value=''; painel(); colar(); estoque(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
