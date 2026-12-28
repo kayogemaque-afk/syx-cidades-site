@@ -1,5 +1,322 @@
 [
  {
+  "id": "lote-residencial",
+  "nome": "Lote Residencial",
+  "autor": "Claude",
+  "data": "2026-12-28",
+  "resumo": "Lote de 60 por 60 para colar ao lado dos outros. Pronto, com 33 casas comunais para 330 moradores no começo e serviços perto. A comida vem de fora do lote.",
+  "trono": false,
+  "partes": [
+   {
+    "arquivo": "lote-residencial-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
+  "id": "lote-industrial",
+  "nome": "Lote Industrial",
+  "autor": "Claude",
+  "data": "2026-12-28",
+  "resumo": "Lote de 60 por 60 para colar ao lado dos outros. Ruas e lugares para oficinas dos dois lados da avenida, com armazéns junto do cruzamento.",
+  "trono": false,
+  "reservas": [
+   [
+    -16,
+    -27,
+    12,
+    11,
+    "Oficina"
+   ],
+   [
+    -16,
+    16,
+    12,
+    11,
+    "Oficina"
+   ],
+   [
+    -16,
+    -12,
+    12,
+    11,
+    "Armazém"
+   ],
+   [
+    -16,
+    2,
+    12,
+    11,
+    "Armazém"
+   ],
+   [
+    4,
+    -27,
+    12,
+    11,
+    "Oficina"
+   ],
+   [
+    4,
+    16,
+    12,
+    11,
+    "Oficina"
+   ],
+   [
+    4,
+    -12,
+    12,
+    11,
+    "Armazém"
+   ],
+   [
+    4,
+    2,
+    12,
+    11,
+    "Armazém"
+   ],
+   [
+    -27,
+    -23,
+    8,
+    7,
+    "Apoio"
+   ],
+   [
+    -27,
+    -12,
+    8,
+    7,
+    "Apoio"
+   ],
+   [
+    -27,
+    2,
+    8,
+    7,
+    "Apoio"
+   ],
+   [
+    -27,
+    16,
+    8,
+    7,
+    "Apoio"
+   ],
+   [
+    19,
+    -23,
+    8,
+    7,
+    "Apoio"
+   ],
+   [
+    19,
+    -12,
+    8,
+    7,
+    "Apoio"
+   ],
+   [
+    19,
+    2,
+    8,
+    7,
+    "Apoio"
+   ],
+   [
+    19,
+    16,
+    8,
+    7,
+    "Apoio"
+   ]
+  ],
+  "partes": [
+   {
+    "arquivo": "lote-industrial-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
+  "id": "lote-armazenamento",
+  "nome": "Lote Armazenamento",
+  "autor": "Claude",
+  "data": "2026-12-28",
+  "resumo": "Lote de 60 por 60 para colar ao lado dos outros. Ruas e lugares para quatro armazéns grandes.",
+  "trono": false,
+  "reservas": [
+   [
+    -22,
+    -15,
+    21,
+    14,
+    "Armazém grande"
+   ],
+   [
+    -22,
+    2,
+    21,
+    14,
+    "Armazém grande"
+   ],
+   [
+    2,
+    -15,
+    21,
+    14,
+    "Armazém grande"
+   ],
+   [
+    2,
+    2,
+    21,
+    14,
+    "Armazém grande"
+   ]
+  ],
+  "partes": [
+   {
+    "arquivo": "lote-armazenamento-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
+  "id": "lote-centro",
+  "nome": "Lote Centro",
+  "autor": "Claude",
+  "data": "2026-12-28",
+  "resumo": "Lote de 60 por 60 para colar ao lado dos outros. Trono no cruzamento, praça em volta e lugares para fogueiras, bibliotecas no norte e serviços no sul.",
+  "reservas": [
+   [
+    -16,
+    -27,
+    12,
+    11,
+    "Biblioteca"
+   ],
+   [
+    -16,
+    16,
+    12,
+    11,
+    "Serviço"
+   ],
+   [
+    4,
+    -27,
+    12,
+    11,
+    "Biblioteca"
+   ],
+   [
+    4,
+    16,
+    12,
+    11,
+    "Serviço"
+   ],
+   [
+    -27,
+    -23,
+    8,
+    7,
+    "Serviço"
+   ],
+   [
+    -27,
+    -12,
+    8,
+    7,
+    "Serviço"
+   ],
+   [
+    -27,
+    2,
+    8,
+    7,
+    "Serviço"
+   ],
+   [
+    -27,
+    16,
+    8,
+    7,
+    "Serviço"
+   ],
+   [
+    19,
+    -23,
+    8,
+    7,
+    "Serviço"
+   ],
+   [
+    19,
+    -12,
+    8,
+    7,
+    "Serviço"
+   ],
+   [
+    19,
+    2,
+    8,
+    7,
+    "Serviço"
+   ],
+   [
+    19,
+    16,
+    8,
+    7,
+    "Serviço"
+   ],
+   [
+    -10,
+    -10,
+    5,
+    5,
+    "Fogueira"
+   ],
+   [
+    -10,
+    6,
+    5,
+    5,
+    "Fogueira"
+   ],
+   [
+    6,
+    -10,
+    5,
+    5,
+    "Fogueira"
+   ],
+   [
+    6,
+    6,
+    5,
+    5,
+    "Fogueira"
+   ]
+  ],
+  "partes": [
+   {
+    "arquivo": "lote-centro-1.txt",
+    "dx": 0,
+    "dy": 0
+   }
+  ]
+ },
+ {
   "id": "jardim-circular-1440-claude",
   "nome": "Jardim Circular 1440 do Claude",
   "autor": "Claude",
