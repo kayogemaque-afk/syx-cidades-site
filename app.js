@@ -1,4 +1,4 @@
-import {leTextos,codigo,monta,servicos,confere,rende,contas,tochas,PISO,PAREDE,PORTA,MOVEL} from './cidade.js?v=5';
+import {leTextos,codigo,monta,servicos,confere,rende,contas,tochas,PISO,PAREDE,PORTA,MOVEL} from './cidade.js?v=6';
 import {fluxos,doPredio,pintaFluxos,frases} from './fluxo.js?v=1';
 const $=i=>document.getElementById(i),el=(t,o={},...f)=>{ const e=Object.assign(document.createElement(t),o); e.append(...f); return e; };
 const GRUPOS={casas:['Casas','#c1543a'],comercio:['Comércio e largo','#dd9437'],administracao:['Administração','#8d72c4'],saber:['Saber','#4b83b8'],saude:['Saúde e assistência','#d9d3c4'],religioso:['Religioso','#e3bd4a'],depositos:['Depósitos','#8f653c'],industria:['Indústria','#6d6470'],comida:['Campos e criadouros','#86a044'],manutencao:['Manutenção','#cf6f9b'],seguranca:['Segurança','#b32f3b'],exercito:['Exército','#7c2230'],lazer:['Lazer','#45a88d'],agua:['Água','#3f8fc4'],enfeites:['Tochas, árvores e bancos','#5f9447'],outros:['Outros','#a09a90'],ruas:['Ruas','#c9b793']};
@@ -211,7 +211,7 @@ async function carrega(c){
   const vez=++pedido; $('resumo-curto').textContent='Carregando'; 
   try{
     const partes=[]; for(const p of c.partes){ let t=p.texto; if(!t){ const r=await fetch('cidades/'+p.arquivo,{cache:'no-cache'}); if(!r.ok) throw Error('Não achei o texto desta cidade no site.'); t=await r.text(); } for(const q of await leTextos(t)) partes.push({...q,dx:p.dx||0,dy:p.dy||0}); }
-    const N=monta(partes,D); N.pesquisa=c.pesquisa; const S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
+    const N=monta(partes,D); N.pesquisa=c.pesquisa; N.luz=c.luz; if(c.rende) for(const P of N.pecas) P.vezes=c.rende[P.sala]; const S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
     C=N; serv=S; testes=T; F=Fp=[]; C.tochas=tochas(C,D); C.faixas=[]; for(let y=0;y<C.H;y++) for(let x=0;x<C.W;){ const t=C.rua[y*C.W+x]; if(!t){ x++; continue; } let n=1; while(x+n<C.W&&C.rua[y*C.W+x+n]===t) n++; C.faixas.push([x,y,n,t]); x+=n; }
     atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?(c.trono===false?'no meio do lote':'no trono'):[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; ponto=ponto2=null; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
     $('geral').value=''; F=fluxos(C,D,atual.estoque,pecaDe,rende); painel(); colar(); estoque(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;

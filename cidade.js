@@ -107,15 +107,19 @@ export function confere(C,D,serv){
   p(!C.cruzadas.length,C.cruzadas.length?`${C.cruzadas.length} quadrados com duas peças no mesmo lugar`:'Nenhuma peça em cima de outra',C.cruzadas);
   const grandes=C.pecas.filter(P=>P.fx1-P.fx0+1>D.salaMax||P.fy1-P.fy0+1>D.salaMax); p(!grandes.length,grandes.length?`${grandes.length} cômodos passam de ${D.salaMax} de lado`:`Nenhum cômodo passa de ${D.salaMax} de lado`,grandes.map(de));
   if(casas.length&&serv.length){ const fora=serv.filter(s=>s.fora.length),ids=new Set(fora.flatMap(s=>s.fora)); p(!fora.length,fora.length?`Casas longe demais de ${fora.map(s=>s.n.toLowerCase()).join(', ')}`:'Todas as casas alcançam os serviços da cidade',[...ids].map(i=>de(C.pecas[i]))); }
-  const luz=escuro(C,D); if(C.rua.some(v=>v)) p(!luz.length,luz.length?`${luz.length} quadrados de rua no escuro`:'Nenhuma rua no escuro',luz,true);
+  if(C.luz==='gente'){ const L=claros(C,D),f=C.pecas.filter(P=>!/^(PASTURE|FARM|ORCHARD)_/.test(P.sala)).flatMap(P=>P.portas).filter(([x,y])=>!VIZ.some(([a,b])=>L[(y+b)*W+x+a]&&!parado(C,(y+b)*W+x+a))); p(!f.length,f.length?`${f.length} portas no escuro`:'Toda porta iluminada, e campos e arredores sem tocha',f,true); }
+  const luz=C.luz==='gente'?[]:escuro(C,D); if(C.luz!=='gente'&&C.rua.some(v=>v)) p(!luz.length,luz.length?`${luz.length} quadrados de rua no escuro`:'Nenhuma rua no escuro',luz,true);
   const novos=C.pecas.filter(P=>P.info.desconhecido); if(novos.length) p(false,`${novos.length===1?'1 prédio não existe':novos.length+' prédios não existem'} na versão ${D.versao} do jogo. ${[...new Set(novos.map(P=>P.n))].join(', ')}`,novos.map(de));
   if(C.foraDaArea) p(false,`${C.foraDaArea} quadrados fora da área do texto`);
   return r;
 }
 export function tochas(C,D){ return C.pecas.filter(P=>P.sala==='MONUMENT_TORCH').map(P=>{ const l=P.x1-P.x0+1; return [(P.x0+P.x1+1)/2,(P.y0+P.y1+1)/2,D.tocha[l-1]??D.tocha.at(-1)]; }); }
-function escuro(C,D){
+function claros(C,D){
   const {W,H}=C,L=new Uint8Array(W*H); for(const [cx,cy,r] of tochas(C,D)) for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(H,cy+r);y++) for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(W,cx+r);x++) if(Math.hypot(x+.5-cx,y+.5-cy)<=r) L[y*W+x]=1;
-  const f=[]; for(let k=0;k<W*H;k++) if(C.rua[k]===1&&!L[k]&&C.dono[k]<0) f.push([k%W,k/W|0]); return f;
+  return L;
+}
+function escuro(C,D){
+  const {W,H}=C,L=claros(C,D),f=[]; for(let k=0;k<W*H;k++) if(C.rua[k]===1&&!L[k]&&C.dono[k]<0) f.push([k%W,k/W|0]); return f;
 }
 
 /** Gente, produção e atendimento de um prédio por dia no nível 1, com todas as vagas cheias. */
@@ -123,7 +127,8 @@ export function rende(P){
   if(P.sala==='_GUARD') return {gente:P.conta,sai:{},entra:{},atende:0,saber:0};
   let c=P.info.c; if(!c) return null; if(c.r?.[P.receita]) c={...c,...c.r[P.receita]}; const w=P.x1-P.x0+1,h=P.y1-P.y0+1;
   const area=c.q?(P.sala.startsWith('PASTURE')?Math.max(0,(w-2)*(h-2)):P.pisos):0, gente=c.q?area/c.q:Math.ceil(P.peso*c.w), vezes=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,v*gente]));
-  return {gente,sai:vezes(c.o),entra:vezes(c.e),atende:c.m?P.peso*c.m:0,saber:c.s?c.s*gente:0};
+  const campo=P.vezes??1, sai=vezes(c.o); if(campo!==1) for(const k in sai) sai[k]*=campo; // solo, rega e clima da partida
+  return {gente,sai,entra:vezes(c.e),atende:c.m?P.peso*c.m:0,saber:c.s?c.s*gente:0};
 }
 const COMIDA=['BREAD','VEGETABLE','FRUIT','MEAT','EGG','MUSHROOM','FISH'];
 /** Soma a cidade toda. O pão conta só até onde o grão dá. */
