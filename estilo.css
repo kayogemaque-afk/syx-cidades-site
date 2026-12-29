@@ -62,3 +62,7 @@ details{border-top:1px solid var(--borda)}#sec-estoque+details,#sec-estoque{marg
   body:has(#reguas:checked) #zoom{top:calc(max(12px,env(safe-area-inset-top)) + 82px)}
   #ficha,body:has(#reguas:checked) #ficha{left:12px;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));width:auto}
 }
+
+.fluxo{margin-top:12px}.fluxo strong{font-size:15px}#ficha .fluxo p{display:flex;gap:8px;align-items:baseline}.fluxo i{width:12px;height:12px;flex:none;border-radius:50%}
+@media(min-width:801px){#ficha,body:has(#reguas:checked) #ficha{left:auto;right:20px;top:20px;bottom:auto;width:calc(var(--larg) - 40px);max-height:calc(100dvh - 120px);overflow:auto;padding:22px 24px;z-index:6}#ficha h2{font-size:26px}#ficha p{font-size:16px}#ficha .x{position:sticky;float:right;top:0}}
+@media(max-width:800px){#ficha{max-height:40dvh;overflow:auto}#ficha .x{position:sticky;float:right;top:0}}

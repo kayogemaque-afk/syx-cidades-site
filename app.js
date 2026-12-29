@@ -1,8 +1,9 @@
 import {leTextos,codigo,monta,servicos,confere,rende,contas,tochas,PISO,PAREDE,PORTA,MOVEL} from './cidade.js?v=5';
+import {fluxos,doPredio,pintaFluxos,frases} from './fluxo.js?v=1';
 const $=i=>document.getElementById(i),el=(t,o={},...f)=>{ const e=Object.assign(document.createElement(t),o); e.append(...f); return e; };
 const GRUPOS={casas:['Casas','#c1543a'],comercio:['Comércio e largo','#dd9437'],administracao:['Administração','#8d72c4'],saber:['Saber','#4b83b8'],saude:['Saúde e assistência','#d9d3c4'],religioso:['Religioso','#e3bd4a'],depositos:['Depósitos','#8f653c'],industria:['Indústria','#6d6470'],comida:['Campos e criadouros','#86a044'],manutencao:['Manutenção','#cf6f9b'],seguranca:['Segurança','#b32f3b'],exercito:['Exército','#7c2230'],lazer:['Lazer','#45a88d'],agua:['Água','#3f8fc4'],enfeites:['Tochas, árvores e bancos','#5f9447'],outros:['Outros','#a09a90'],ruas:['Ruas','#c9b793']};
 const CAMPO={FARM_GRAIN:'#c7a546',FARM_COTTON:'#d8d3bd',FARM_FRUIT:'#a8603f',FARM_VEG:'#6f9a3d'};
-let D,lista=[],atual=null,C=null,serv=[],testes=[],marcas=[],escolhido=-1,realce=null,desligados=new Set(),vista={x:0,y:0,z:4},coments=[],pedido=0;
+let F=[],Fp=[],D,lista=[],atual=null,C=null,serv=[],testes=[],marcas=[],escolhido=-1,realce=null,desligados=new Set(),vista={x:0,y:0,z:4},coments=[],pedido=0;
 const cv=$('mapa'),ctx=cv.getContext('2d'); let LX=0,LY=0,DPR=1,marcado=false;
 
 const cor=(h,f)=>{ const n=parseInt(h.slice(1),16); return '#'+[16,8,0].map(s=>Math.max(0,Math.min(255,Math.round((n>>s&255)*f))).toString(16).padStart(2,'0')).join(''); };
@@ -71,9 +72,13 @@ function desenha(){
 }
 // ---------- réguas ----------
 const FX=26,rg=$('regua'),rx=rg.getContext('2d'); let rato=null;
+const parado=()=>matchMedia('(prefers-reduced-motion:reduce)').matches; let roda=0;
+/** Os pontos das linhas só andam enquanto há um prédio escolhido com caminho. */
+function anima(){ if(roda||!Fp.length||parado()) return; const passo=()=>{ roda=0; if(!Fp.length) return; reguas(); roda=requestAnimationFrame(passo); }; roda=requestAnimationFrame(passo); }
 /** Uma régua no alto e outra na esquerda, contando a partir do meio do trono. De perto, cada quadrado tem a sua casa numerada. */
 function reguas(){
   rx.setTransform(1,0,0,1,0,0); rx.clearRect(0,0,rg.width,rg.height); if(!C) return; rx.textAlign='center'; rx.textBaseline='middle';
+  if(Fp.length&&!contando){ rx.setTransform(DPR,0,0,DPR,0,0); pintaFluxos(rx,Fp,(x,y)=>[(x-vista.x)*vista.z,(y-vista.y)*vista.z],vista.z,parado()?0:performance.now()); rx.textAlign='center'; rx.textBaseline='middle'; }
   contagem(); if(!$('reguas').checked) return;
   const z=vista.z,um=z>=22,passo=um?1:[5,10,25,50,100].find(p=>p*z>=52)||200,fino=[1,5,10,25,50].find(p=>p*z>=6&&passo%p===0)||passo,P=C.pecas[escolhido];
   for(const v of [0,1]){ // 0 é a do alto, 1 é a da esquerda, desenhada deitada e virada
@@ -156,11 +161,13 @@ const centro=P=>[P.x0+P.x1>>1,P.y0+P.y1>>1];
 function toca(px,py){ if(!C) return; const x=Math.floor(vista.x+px/vista.z),y=Math.floor(vista.y+py/vista.z); if(x<0||y<0||x>=C.W||y>=C.H) return mostra(-1); let i=C.dono[y*C.W+x]; if(i>=0&&desligados.has(C.pecas[i].g)) i=-1;
   if(i<0&&vista.z<8) for(let r=1;r<=2&&i<0;r++) for(let a=-r;a<=r&&i<0;a++) for(let b=-r;b<=r&&i<0;b++){ const k=C.dono[(y+b)*C.W+x+a]; if(k>=0&&x+a>=0&&x+a<C.W&&C.pecas[k].g!=='enfeites'&&!desligados.has(C.pecas[k].g)) i=k; }
   mostra(i,[x,y]); }
-function mostra(i,q){ escolhido=i; const f=$('ficha'); f.hidden=i<0; f.replaceChildren(); if(i>=0){ const P=C.pecas[i],w=P.x1-P.x0+1,h=P.y1-P.y0+1,p=t=>f.append(el('p',{textContent:t})),[x,y]=centro(P);
+const nomeDe=P=>{ const e=atual.estoque?.lista.find(e=>pecaDe(e)===P); return e?.caixas?`armazém ${e.n}`:e?`depósito ${e.n}`:P.n.toLowerCase(); };
+function mostra(i,q){ escolhido=i; Fp=i>=0?doPredio(F,C.pecas[i]):[]; anima(); const f=$('ficha'); f.hidden=i<0; f.replaceChildren(); if(i>=0){ const P=C.pecas[i],w=P.x1-P.x0+1,h=P.y1-P.y0+1,p=t=>f.append(el('p',{textContent:t})),[x,y]=centro(P);
     f.append(el('button',{className:'x',textContent:'×',ariaLabel:'Fechar',onclick:()=>mostra(-1)}),el('h2',{textContent:P.n}));
     p(P.coberto?`${w} por ${h} com a parede, piso de ${P.fx1-P.fx0+1} por ${P.fy1-P.fy0+1}`:`${w} por ${h}, aberto`); p(`Fica ${onde(x,y)}`);
     if(P.moradores) p(`${P.moradores[0]} moradores no começo, ${P.moradores[2]} com as duas melhorias`); if(P.coberto) p(`${P.portas.length===1?'1 porta':P.portas.length+' portas'}, paredes de ${material(P.estrutura)}`);
     const nv=nivel1(P); if(nv) p(nv); const E=atual.estoque?.lista.find(e=>pecaDe(e)===P); if(E){ p(E.caixas?`Marque estas caixas no armazém ${E.n}`:`${tituloEstoque(E)}, número ${E.n}`); if(E.caixas) f.append(...barra(E)); } porDia(P).forEach(p); if(P.info.desconhecido) p(`Este prédio não existe na versão ${D.versao} do jogo`);
+    if(Fp.length){ const {vem,vai}=frases(Fp,P,nomeDe),bloco=(t,L)=>L.length&&f.append(el('div',{className:'fluxo'},el('strong',{textContent:t}),...L.map(x=>el('p',{},pinga(x.cor),el('span',{textContent:`${x.n}, ${x.de}`}))))); bloco('De onde vem',vem); bloco('Para onde vai',vai); }
     if(P.info.a) p(`Alcance de ${P.info.a} passos`); if(P.info.b) p('Faz barulho');
     f.append(el('button',{className:'forte',textContent:'Comentar',onclick:e=>{ const t=el('textarea',{rows:3,ariaLabel:'Comentário sobre '+P.n,placeholder:'O que mudar aqui'}),b=el('button',{className:'forte',textContent:'Guardar comentário',onclick:()=>{ if(!t.value.trim()) return t.focus(); coments.push({x,y,n:P.n,t:t.value.trim()}); guarda(); mostra(-1); rotulo(); }}); e.target.replaceWith(t,b); t.focus(); }})); }
   if(i>=0&&celular()){ const P=C.pecas[i],baixo=(P.y1+2-vista.y)*vista.z,teto=f.getBoundingClientRect().top; if(baixo>teto){ vista.y+=(baixo-teto)/vista.z; prende(); } }
@@ -205,9 +212,9 @@ async function carrega(c){
   try{
     const partes=[]; for(const p of c.partes){ let t=p.texto; if(!t){ const r=await fetch('cidades/'+p.arquivo,{cache:'no-cache'}); if(!r.ok) throw Error('Não achei o texto desta cidade no site.'); t=await r.text(); } for(const q of await leTextos(t)) partes.push({...q,dx:p.dx||0,dy:p.dy||0}); }
     const N=monta(partes,D); N.pesquisa=c.pesquisa; const S=servicos(N,D),T=confere(N,D,S),cod=await codigo(partes); if(vez!==pedido) return true;
-    C=N; serv=S; testes=T; C.tochas=tochas(C,D); C.faixas=[]; for(let y=0;y<C.H;y++) for(let x=0;x<C.W;){ const t=C.rua[y*C.W+x]; if(!t){ x++; continue; } let n=1; while(x+n<C.W&&C.rua[y*C.W+x+n]===t) n++; C.faixas.push([x,y,n,t]); x+=n; }
+    C=N; serv=S; testes=T; F=Fp=[]; C.tochas=tochas(C,D); C.faixas=[]; for(let y=0;y<C.H;y++) for(let x=0;x<C.W;){ const t=C.rua[y*C.W+x]; if(!t){ x++; continue; } let n=1; while(x+n<C.W&&C.rua[y*C.W+x+n]===t) n++; C.faixas.push([x,y,n,t]); x+=n; }
     atual={...c,codigo:cod,textos:partes.map(p=>p.texto),miras:partes.map(p=>!p.dx&&!p.dy?(c.trono===false?'no meio do lote':'no trono'):[p.dx&&`${Math.abs(p.dx)} a ${p.dx<0?'oeste':'leste'}`,p.dy&&`${Math.abs(p.dy)} ao ${p.dy<0?'norte':'sul'}`].filter(Boolean).join(' e ')+' do trono')}; ponto=ponto2=null; marcas=[]; realce=null; escolhido=-1; $('ficha').hidden=true; try{ coments=JSON.parse(localStorage.getItem(chave()))||[]; }catch{ coments=[]; }
-    $('geral').value=''; painel(); colar(); estoque(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
+    $('geral').value=''; F=fluxos(C,D,atual.estoque,pecaDe,rende); painel(); colar(); estoque(); rotulo(); toda(); document.title=c.nome+', Syx Cidades'; $('aprovar').disabled=$('mudar').disabled=false; return true;
   }catch(e){ if(vez!==pedido) return true; if(c.local) throw e; $('resumo-curto').textContent='Não abriu'; $('titulo').textContent='Esta cidade não abriu'; $('sobre').textContent=e.message; return false; }
 }
 function opcoes(){ const s=$('cidade'); s.replaceChildren(...lista.map(c=>el('option',{value:c.id,textContent:c.nome}))); if(atual) s.value=atual.id; }
