@@ -22,6 +22,7 @@ function peca(P,z,dentro){
   const {x0,y0}=P,w=P.x1-x0+1,h=P.y1-y0+1,c=GRUPOS[P.g][1],R=(x,y,a,b,k)=>{ ctx.fillStyle=k; ctx.fillRect(x,y,a,b); },bola=(x,y,r,k)=>{ ctx.fillStyle=k; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); };
   if(P.g==='agua'){ for(const [x,y] of P.q) R(x,y,1.03,1.03,P.sala==='_WATERCANAL'?'#4a90bd':'#367fae'); return; }
   if(P.sala==='MONUMENT_TORCH'){ R(x0+w*.18,y0+h*.18,w*.64,h*.64,'#54483f'); bola(x0+w/2,y0+h/2,w*.24,'#ffb640'); return; }
+  if(P.sala==='MONUMENT_NATURE'&&P.peca>24){ const n=w*2; for(let a=0;a<n;a++) for(let b=0;b<n;b++) bola(x0+(a+.5)/2,y0+(b+.5)/2,.17,(a+b)%3?'#e07a9f':'#f3d36b'); return; }
   if(P.sala==='MONUMENT_NATURE'){ bola(x0+w/2+.08*w,y0+h/2+.1*h,w*.48,'#25401f'); bola(x0+w/2,y0+h/2,w*.45,'#3f7336'); bola(x0+w*.4,y0+h*.4,w*.2,'#5d9549'); return; }
   if(P.sala==='_BENCH'){ R(x0+.1,y0+.2,w-.2,h-.4,'#6b4527'); return; }
   if(P.g==='enfeites'){ R(x0+.2,y0+.2,w-.4,h-.4,'#8d877c'); bola(x0+w/2,y0+h/2,w*.25,'#d0c9ba'); return; }
@@ -35,7 +36,7 @@ function peca(P,z,dentro){
 }
 /** Desenho chapado, igual ao da folha de estoque. */
 function simples(P){
-  const {x0,y0}=P,w=P.x1-x0+1,h=P.y1-y0+1,k=P.sala==='MONUMENT_TORCH'?'#ffb640':P.sala==='MONUMENT_NATURE'?'#3f7336':P.sala==='_BENCH'?'#6b4527':P.g==='enfeites'?'#d0c9ba':P.g==='agua'?(P.sala==='_WATERCANAL'?'#4a90bd':'#367fae'):P.g==='comida'&&!P.coberto?CAMPO[P.sala]||'#86a044':GRUPOS[P.g][1];
+  const {x0,y0}=P,w=P.x1-x0+1,h=P.y1-y0+1,k=P.sala==='MONUMENT_TORCH'?'#ffb640':P.sala==='MONUMENT_NATURE'?(P.peca>24?'#e07a9f':'#3f7336'):P.sala==='_BENCH'?'#6b4527':P.g==='enfeites'?'#d0c9ba':P.g==='agua'?(P.sala==='_WATERCANAL'?'#4a90bd':'#367fae'):P.g==='comida'&&!P.coberto?CAMPO[P.sala]||'#86a044':GRUPOS[P.g][1];
   if(P.coberto){ ctx.fillStyle='#40352d'; ctx.fillRect(x0,y0,w,h); ctx.fillStyle=k; ctx.fillRect(x0+1,y0+1,w-2,h-2); ctx.fillStyle='#ffd08a'; for(const [x,y] of P.portas) ctx.fillRect(x,y,1,1); return; }
   ctx.fillStyle=k; if(P.q.length===w*h) ctx.fillRect(x0,y0,w+.02,h+.02); else for(const [x,y] of P.q) ctx.fillRect(x,y,1.02,1.02);
 }

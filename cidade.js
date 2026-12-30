@@ -54,7 +54,7 @@ export function monta(partes,D){
       const chave=[s.x+ox,s.y+oy,s.sala,s.w,s.h].join(); if(partes.length>1&&vistos.has(chave)) continue; vistos.add(chave); // o mesmo prédio em dois lotes conta uma vez
       const info=D.construcoes[s.sala]||{n:s.sala?s.sala.replace(/^_/,'').replace(/_(NORMAL|VANILLA)$/,'').replace(/_/g,' ').toLowerCase().replace(/^./,c=>c.toUpperCase()):'Prédio sem nome',g:'outros',desconhecido:1}, P={i:C.pecas.length,sala:s.sala,n:info.n,g:info.g,info,receita:s.receita,estrutura:s.estrutura,q:[],portas:[],x0:1e9,y0:1e9,x1:-1,y1:-1,fx0:1e9,fy0:1e9,fx1:-1,fy1:-1,pisos:0,paredes:0,moveis:0,conta:0,peso:0};
       s.d.forEach((v,i)=>{ if(!v) return; const x=ox+s.x+i%s.w,y=oy+s.y+(i/s.w|0); if(x<0||y<0||x>=W||y>=H){ C.foraDaArea++; return; }
-        const k=y*W+x; P.q.push([x,y,v&15]); if(info.c?.l&&v>>4>1) P.peso+=info.c.l[(v>>4)-2]||0; if(info.t&&v>>4>1) P.conta+=info.t[(v>>4)-2]||0; P.x0=Math.min(P.x0,x); P.y0=Math.min(P.y0,y); P.x1=Math.max(P.x1,x); P.y1=Math.max(P.y1,y);
+        const k=y*W+x; P.q.push([x,y,v&15]); if(info.c?.l&&v>>4>1) P.peso+=info.c.l[(v>>4)-2]||0; if(v>>4>1) P.peca??=(v>>4)-1; if(info.t&&v>>4>1) P.conta+=info.t[(v>>4)-2]||0; P.x0=Math.min(P.x0,x); P.y0=Math.min(P.y0,y); P.x1=Math.max(P.x1,x); P.y1=Math.max(P.y1,y);
         if(v&PISO){ P.pisos++; P.fx0=Math.min(P.fx0,x); P.fy0=Math.min(P.fy0,y); P.fx1=Math.max(P.fx1,x); P.fy1=Math.max(P.fy1,y); if(v&MOVEL) P.moveis++; } else if(v&PAREDE) P.paredes++; else if(v&PORTA) P.portas.push([x,y]);
         if(C.dono[k]>=0) C.cruzadas.push([x,y]); else { C.dono[k]=P.i; C.chao[k]=v&15; } });
       if(!P.q.length) continue; P.coberto=!!info.p||P.paredes>0; C.pecas.push(P);
